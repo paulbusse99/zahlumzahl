@@ -26,7 +26,7 @@
     const players = [];
     NAMES.forEach((ns, team) => ns.forEach((name) => players.push({ id: name, name, team, online: name !== 'Theo' })));
     return {
-      screen: 'lobby', title: 'Weihnachtsquiz Klasse 7', url: 'quiz.lehr-planer.de',
+      screen: 'lobby', title: 'Weihnachtsquiz Klasse 7', url: 'quiz.lehr-planer.de', code: '4812',
       teams: [{ name: 'Team Gelb', score: 900 }, { name: 'Team Orange', score: 1200 }],
       active: 1, players, categories: CATS, cells, question: null
     };
