@@ -1,4 +1,8 @@
-# Beispiel für Caddy (holt das HTTPS-Zertifikat automatisch, WebSocket geht ohne Extra-Konfiguration)
+# Eintrag für die Subdomain im Caddyfile ergänzen (Subdomain anpassen).
+# Caddy holt das HTTPS-Zertifikat selbst, WebSockets laufen ohne Extra-Konfiguration.
 quiz.example.de {
+    # Caddy direkt auf dem Server:
     reverse_proxy 127.0.0.1:3000
+    # Caddy als Docker-Container im gemeinsamen Netzwerk:
+    # reverse_proxy zahlumzahl:3000
 }

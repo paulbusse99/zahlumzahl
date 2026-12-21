@@ -77,34 +77,24 @@ Umgebungsvariablen: `PORT` (3000), `HEARTBEAT_MS` (15000, Abstand der Verbindung
 
 Neues Spiel von vorn: in der Spielleitung den Fragensatz neu laden (Teams bleiben) oder den Server stoppen und `data/state.json` löschen.
 
-## Deploy auf dem eigenen Linux-Server
+## Deploy auf dem eigenen Linux-Server (Docker + Caddy)
 
-Die App braucht nur Node.js ≥ 20 und einen Reverse Proxy für HTTPS auf der Subdomain. Der Proxy muss WebSockets durchreichen (Pfad `/ws`).
+1. Subdomain per DNS auf den Server zeigen lassen.
+2. App starten:
 
-### Variante A: Docker Compose
+   ```bash
+   git clone https://github.com/paulbusse99/zahlumzahl.git && cd zahlumzahl
+   cp .env.example .env && nano .env     # HOST_PIN setzen
+   docker compose up -d --build
+   ```
 
-```bash
-git clone git@github.com:paulbusse99/zahlumzahl.git && cd zahlumzahl
-cp .env.example .env && nano .env     # HOST_PIN setzen
-docker compose up -d --build
-```
+3. Den Eintrag aus `deploy/Caddyfile` mit der echten Subdomain ins Caddyfile übernehmen und Caddy neu laden (`caddy reload` bzw. `docker exec <caddy-container> caddy reload --config /etc/caddy/Caddyfile`).
+   - Caddy direkt auf dem Server: `reverse_proxy 127.0.0.1:3000` (so ist `docker-compose.yml` voreingestellt).
+   - Caddy als Container: in `docker-compose.yml` das Netzwerk von Caddy eintragen (auskommentierter Block) und `reverse_proxy zahlumzahl:3000` verwenden.
 
-Fragensätze in `questions/` lassen sich danach ohne Neubau ändern (Volume), ein Neustart reicht: `docker compose restart`.
+Update: `git pull && docker compose up -d --build`. Fragensätze in `questions/` lassen sich ohne Neubau ändern (Volume), danach `docker compose restart`.
 
-### Variante B: systemd ohne Docker
-
-```bash
-sudo useradd --system --home /opt/zahlumzahl zahlumzahl
-sudo git clone https://github.com/paulbusse99/zahlumzahl.git /opt/zahlumzahl
-cd /opt/zahlumzahl && sudo npm ci --omit=dev && sudo chown -R zahlumzahl: /opt/zahlumzahl
-echo "HOST_PIN=bitte-aendern" | sudo tee /etc/zahlumzahl.env
-sudo cp deploy/zahlumzahl.service /etc/systemd/system/
-sudo systemctl enable --now zahlumzahl
-```
-
-### Reverse Proxy
-
-Beispiele in `deploy/`: `nginx.conf` (mit WebSocket-Headern, HTTPS per certbot) und `Caddyfile` (HTTPS automatisch).
+Alternativen ohne Docker bzw. mit nginx: `deploy/zahlumzahl.service` (systemd) und `deploy/nginx.conf`.
 
 ## Plan B ohne Tablets
 
