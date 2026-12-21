@@ -8,6 +8,10 @@
   // Freischalten auch per Adresse: /beamer?pin=1234 (praktisch an der Tafel)
   const qp = new URLSearchParams(location.search).get('pin');
   if (qp) { localStorage.setItem(PIN_KEY, qp.trim()); history.replaceState(null, '', location.pathname); }
+  // Hinweis, solange der Browser den Ton noch sperrt (verschwindet nach der ersten Berührung)
+  const soundHint = () => { document.getElementById('snd').hidden = !Sound.on || Sound.ready; };
+  Sound.onChange = soundHint;
+  Sound.unlock();
   let first = true;
   const conn = connect(() => ({ type: 'hello', role: 'beamer', pin: localStorage.getItem(PIN_KEY) || '' }), (msg) => {
     if (msg.type === 'state') {
@@ -21,6 +25,9 @@
       Beamer.control = msg.control;
       document.body.classList.toggle('ctl', !!msg.control);
       document.getElementById('lock').hidden = msg.control;
+      Sound.on = s.sound !== false;
+      if (!Sound.on) Sound.stop();
+      soundHint();
       Beamer.show(s, { live: !first });
       first = false;
     } else if (msg.type === 'error') toast(msg.message);

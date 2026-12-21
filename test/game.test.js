@@ -198,3 +198,13 @@ test('Animationen auf Tablets einschaltbar', () => {
   assert.equal(G.tabletView(g, a2.id).anim, true);
   assert.equal(G.hostView(g).tabletAnim, true);
 });
+
+test('Ton am Beamer: Standard an, abschaltbar, auf Tablets kein Thema', () => {
+  const g = G.createGame(set, 's.json');
+  assert.equal(G.beamerView(g).sound, true);
+  assert.equal(G.hostView(g).sound, true);
+  g.sound = false;
+  assert.equal(G.beamerView(g).sound, false);
+  assert.equal(G.hostView(g).sound, false);
+  assert.equal('sound' in G.tabletView(g, 'x', g.code), false);
+});

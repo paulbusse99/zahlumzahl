@@ -65,6 +65,7 @@ function undo() {
   if (!snap) throw new Error('Nichts zum Rückgängigmachen');
   const restored = JSON.parse(snap);
   restored.players = game.players;
+  restored.sound = game.sound; // Tonschalter ist kein Spielzug
   game = restored;
 }
 
@@ -127,11 +128,12 @@ function broadcast() {
 const hostActions = {
   mode: ({ mode }) => { game.mode = mode === 'classic' ? 'classic' : 'interactive'; },
   tabletAnim: ({ on }) => { game.tabletAnim = !!on; },
+  sound: ({ on }) => { game.sound = !!on; }, // Ton am Beamer
   tolerance: ({ pct }) => { const n = Number(pct); if (!(n >= 0 && n <= 100)) throw new Error('Bitte 0–100 %'); game.tolerance = n / 100; },
   newCode: () => { game.code = G.newCode(game.code); },
   loadSet: ({ name }) => {
     const fresh = G.createGame(loadSet(name), name);
-    fresh.players = game.players; fresh.mode = game.mode; fresh.code = game.code;
+    fresh.players = game.players; fresh.mode = game.mode; fresh.code = game.code; fresh.sound = game.sound;
     for (const p of Object.values(fresh.players)) p.lastFront = -1;
     game = fresh;
   },
@@ -169,7 +171,7 @@ function runAction(action, data) {
   if (!fn) throw new Error('Unbekannte Aktion');
   const before = JSON.stringify(game);
   fn(data || {});
-  if (JSON.stringify(game) !== before) { undoStack.push(before); if (undoStack.length > UNDO_MAX) undoStack.shift(); }
+  if (action !== 'sound' && JSON.stringify(game) !== before) { undoStack.push(before); if (undoStack.length > UNDO_MAX) undoStack.shift(); }
 }
 
 // Verbindungsprüfung: alle 15 s ein Ping; wer nicht antwortet, gilt als getrennt.

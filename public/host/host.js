@@ -35,6 +35,7 @@
     db.textContent = `Teilnehmer ${on}/${S.players.length} ${drawer ? '▸' : '◂'}`;
     db.classList.toggle('on', drawer);
     document.getElementById('undo').disabled = !undoN;
+    document.getElementById('sound').textContent = S.sound ? '🔊 Ton an' : '🔇 Ton aus';
     const focus = document.activeElement && document.activeElement.id;
     // Eingaben (z. B. Schätzung vorn) über ein neues Zeichnen retten
     const keep = {};
@@ -234,6 +235,7 @@
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (b.id === 'undo') return act('undo');
+    if (b.id === 'sound') return S && act('sound', { on: !S.sound });
     if (b.id === 'drawerBtn' || d.drawer !== undefined) { drawer = !drawer; return render(); }
     if (d.tab) { tab = d.tab; tabManual = d.tab !== phaseTab(); editRow = null; return render(); }
     if (d.a) { if (d.a === 'addTime') return act('addTime', { sec: 15 }); return act(d.a); }

@@ -10,6 +10,8 @@
   #conn { position: fixed; right: 10px; bottom: 8px; z-index: 300; font: 700 13px 'Rubik', sans-serif; color: #fff; background: #A6352F; border-radius: 8px; padding: 4px 10px; display: none; }
   #conn.bad { display: block; }
   #lock { position: fixed; left: 8px; bottom: 6px; z-index: 300; font: 700 12px 'Rubik', sans-serif; color: #fff; background: #22282B; border: 2px solid #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  #snd { position: fixed; right: 52px; bottom: 6px; z-index: 300; font: 700 12px 'Rubik', sans-serif; color: #fff; background: #22282B; border: 2px solid #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  #snd[hidden] { display: none; }
   #full { position: fixed; right: 8px; bottom: 6px; z-index: 300; width: 34px; height: 34px; padding: 6px; color: #fff; background: rgba(34,40,43,.55); border: 2px solid rgba(255,255,255,.7); border-radius: 8px; cursor: pointer; opacity: .6; }
   #full:hover { opacity: 1; }
   #full svg { width: 100%; height: 100%; display: block; }
@@ -22,8 +24,10 @@
 <div id="conn"></div>
 <button id="lock" type="button" hidden>🔒 Tafel-Steuerung: PIN eingeben</button>
 <button id="full" type="button" title="Vollbild (Taste F)" aria-label="Vollbild"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<button id="snd" type="button" hidden>🔇 Ton einschalten: hier antippen</button>
 <div id="toast"></div>
 <script src="client.js"></script>
+<script src="beamer/sound.js"></script>
 <script src="beamer/beamer.js"></script>
 <script src="beamer/live.js"></script>
 <script>
