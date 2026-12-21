@@ -29,7 +29,7 @@
       if (s.question) {
         const old = last && last.question;
         s.question.timerEnds = Date.now() + (s.question.remainingMs || 0);
-        if (old && old.id === s.question.id && Math.abs((old.timerEnds || 0) - s.question.timerEnds) < 1500) s.question.timerEnds = old.timerEnds;
+        if (old && old.id === s.question.id && old.phase === s.question.phase && s.question.phase !== 'intro' && Math.abs((old.timerEnds || 0) - s.question.timerEnds) < 1500) s.question.timerEnds = old.timerEnds;
       }
       if (s.screen !== 'code' && s.screen !== 'login' && !editing) loginError = null;
       last = s;

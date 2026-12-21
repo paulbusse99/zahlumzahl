@@ -145,7 +145,8 @@
       const h = head(s, catChip(s));
       if (q.phase === 'open' || q.phase === 'intro') return h + qPanel(q) + foot(q);
       if (q.phase === 'vote' || q.phase === 'voteIntro') return h + voteSplit(s);
-      const v = q.input || '';
+      // Während der Eingabe zählt, was an der Tafel getippt wurde (sonst löscht jedes neue Update die Ziffern)
+      const v = q.phase === 'input' ? (Beamer.input || '') : String(q.input || '');
       const shown = v ? num(Number(v)) : '';
       const front = q.phase === 'front';
       const stamp = front ? `<span class="stamp${q.frontOk ? '' : ' bad'}">${q.frontOk ? 'Richtig' : 'Falsch'}</span>` : '';
