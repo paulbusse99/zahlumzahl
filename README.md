@@ -25,7 +25,7 @@ Die PIN wird im Browser gespeichert. Läuft `/host` im selben Browser wie `/beam
    - Abstimmung Schätzfrage: Team, dessen Durchschnitt näher an der Lösung liegt. Wer nicht schätzt, zählt nicht.
 5. Modus **Klassisch** (ohne Tablets, auch mitten im Spiel umstellbar): Abstimmung mit Karten, die Spielleitung tippt nur, welches Team gewonnen hat.
 6. **Bearbeiten**: Antwort vorn und Abstimmungs-Sieger jeder Runde ändern, Feld freigeben, Punkte von Hand. Alles rechnet sich neu und geht sofort an Beamer und Tablets. Falsches Feld gewählt: „Falsches Feld: zurück zum Brett“.
-7. **Ton** kommt nur vom Beamer (`public/beamer/sound.js`, im Browser erzeugt, keine Audiodateien). Browser geben Ton erst nach einer Berührung frei: steht unten rechts „Ton einschalten“, einmal auf die Beamer-Seite tippen. An/aus in der Spielleitung oben rechts.
+7. **Ton** kommt nur vom Beamer (`public/beamer/sound.js`, im Browser erzeugt; nur der Swoosh der Streifen ist eine Aufnahme aus dem SFX Kit by Wyzowl, CC0). Browser geben Ton erst nach einer Berührung frei: steht unten rechts „Ton einschalten“, einmal auf die Beamer-Seite tippen. An/aus in der Spielleitung oben rechts.
 8. **Endstand** jederzeit über die Spielleitung, „Zurück zum Spiel“ bleibt möglich. „Neues Spiel“ setzt Punkte und Brett zurück, neuer Spielcode, Spieler bleiben.
 
 Antwortformate: Single Choice (A–D) und Schätzfragen (offen; vorn richtig bei ±10 %, in der Fragendatei mit `tolerance` einstellbar). Optional je Frage: `time` (Sekunden) und `image` (Pfad zu einem Bild).

@@ -1,4 +1,4 @@
-/* Klänge für Zahl um Zahl. Alles wird im Browser erzeugt (Web Audio), keine Audiodateien.
+/* Klänge für Zahl um Zahl. Im Browser erzeugt (Web Audio), nur der Swoosh ist eine Aufnahme.
  * Ton kommt nur vom Beamer, die Tablets laden diese Datei nicht.
  * Jeder Klang ist eine Funktion (k, t): k = Bausteine, t = Startzeit in Sekunden. */
 (function () {
@@ -12,7 +12,7 @@
   }
 
   /** Bausteine für einen AudioContext, Ausgabe nach `out`. */
-  function kit(ctx, out, buf) {
+  function kit(ctx, out, buf, swoosh) {
     const env = (t, dur, vol, attack) => {
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, t);
@@ -48,6 +48,11 @@
         });
         lp.connect(g).connect(out);
       },
+      swoosh(t, vol) {
+        if (!swoosh) return; // Datei (noch) nicht geladen
+        const s = ctx.createBufferSource(), g = ctx.createGain();
+        s.buffer = swoosh; g.gain.value = vol; s.connect(g).connect(out); s.start(t);
+      },
       kick(t, vol = 0.5) { k.tone(150, t, 0.35, { to: 48, vol }); },
       cymbal(t, dur = 1.2, vol = 0.12) { k.noise(t, dur, { f: 6000, type: 'highpass', q: 0.5, vol }); },
       /** Trommelwirbel, wird bis zum Ende lauter */
@@ -65,6 +70,8 @@
   const C4 = 261.63, D4 = 293.66, E4 = 329.63, G4 = 392, C5 = 523.25, D5 = 587.33, E5 = 659.25, G5 = 783.99;
 
   const SOUNDS = {
+    // Streifen wischen über das Bild: Swoosh, während sie hereinkommen
+    streifen: (k, t) => k.swoosh(t + 0.1, 0.12),
     // Name erscheint in der Lobby
     plopp: (k, t) => k.tone(620, t, 0.16, { to: 180, vol: 0.25 }),
     // Feld leuchtet auf (0,65 s), dann öffnet sich die Frage
@@ -106,7 +113,7 @@
     }
   };
 
-  let ctx = null, master = null, noiseBuf = null;
+  let ctx = null, master = null, noiseBuf = null, swooshBuf = null;
   const running = new Set();
   const Sound = {
     on: true,        // Schalter der Spielleitung
@@ -120,6 +127,8 @@
           ctx = new (window.AudioContext || window.webkitAudioContext)();
           master = ctx.createDynamicsCompressor(); master.connect(ctx.destination);
           noiseBuf = makeNoise(ctx);
+          // SFX Kit by Wyzowl, „Whoosh, medium and soft“, CC0
+          fetch('beamer/sounds/swoosh.wav').then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((b) => { swooshBuf = b; }).catch(() => {});
           ctx.onstatechange = () => { if (Sound.onChange) Sound.onChange(); };
         }
         if (ctx.state !== 'running') ctx.resume().catch(() => {});
@@ -135,7 +144,7 @@
         // Auflösung um die Verzögerung der Lautsprecher vorziehen, damit sie mit dem Bild zusammenfällt
         const lag = Math.min(0.3, ctx.outputLatency || ctx.baseLatency || 0);
         const o = opts && opts.hit ? { ...opts, hit: opts.hit - lag } : opts;
-        SOUNDS[name](kit(ctx, g, noiseBuf), ctx.currentTime + 0.01, o);
+        SOUNDS[name](kit(ctx, g, noiseBuf, swooshBuf), ctx.currentTime + 0.01, o);
       } catch { /* ohne Ton weiter */ }
     },
     /** Alles Laufende kurz ausblenden (Rückgängig, Seitenwechsel, stumm). */
