@@ -181,3 +181,20 @@ test('Endstand: erst Seite, dann aufdecken', () => {
   g.endShown = true;
   assert.equal(G.tabletView(g, a2.id).screen, 'end');
 });
+
+test('Schätzspanne änderbar', () => {
+  const { g } = setup();
+  const q = g.categories[1].questions[0]; // Lösung 1000
+  assert.equal(G.frontCorrect(g, q, 1150), false);
+  g.tolerance = 0.2;
+  assert.equal(G.frontCorrect(g, q, 1150), true);
+  assert.equal(G.hostView(g).tolerancePct, 20);
+});
+
+test('Animationen auf Tablets einschaltbar', () => {
+  const { g, a2 } = setup();
+  assert.equal(G.tabletView(g, a2.id).anim, false); // Standard: aus
+  g.tabletAnim = true;
+  assert.equal(G.tabletView(g, a2.id).anim, true);
+  assert.equal(G.hostView(g).tabletAnim, true);
+});

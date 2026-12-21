@@ -77,7 +77,9 @@
       return `<div class="cols"><div style="display:flex;flex-direction:column;gap:18px">` +
         `<div class="card"><h3>Spielcode</h3><div class="row"><span class="code">${S.code}</span><span style="display:flex;flex-direction:column;gap:8px"><button class="btn" type="button" data-a="newCode">Neuen Code würfeln</button><span class="mute">Steht in der Lobby auf dem Beamer.</span></span></div></div>` +
         `<div class="card"><h3>Fragenset</h3><div class="row"><select id="setSel">${opts}</select><button class="btn" type="button" id="loadSet">Laden</button></div><span class="mute">${esc(S.title)} · ${S.categories.length} Themen. Laden setzt Punkte und Brett zurück, die Spieler bleiben.</span></div></div>` +
-        `<div class="card"><h3>Modus</h3>${mode('interactive', 'Interaktiv', 'Abstimmen auf den Tablets.')}${mode('classic', 'Klassisch', 'Abstimmen mit Karten, Steuerung nur an der Tafel.')}<span class="mute">Auch mitten im Spiel umstellbar.</span></div></div>` +
+        `<div class="card"><h3>Modus</h3>${mode('interactive', 'Interaktiv', 'Abstimmen auf den Tablets.')}${mode('classic', 'Klassisch', 'Abstimmen mit Karten, Steuerung nur an der Tafel.')}<span class="mute">Auch mitten im Spiel umstellbar.</span></div>` +
+        `<div class="card"><h3>Tablets</h3><div class="row"><span>Animationen</span><span class="seg"><button type="button" data-tanim="1" class="${S.tabletAnim ? 'on' : ''}">an</button><button type="button" data-tanim="0" class="${S.tabletAnim ? '' : 'on'}">aus</button></span></div><span class="mute">Übergänge mit Streifen, aufploppende Antworten, Stempel und hochzählende Punkte wie am Beamer. Standard aus (schont alte Tablets). Wirkt sofort, auch im laufenden Spiel.</span></div>` +
+        `<div class="card"><h3>Schätzfragen</h3>${tolHtml()}<span class="mute">Ab wann die Schätzung von vorn als richtig gilt. Standard ±10 %, auch mitten im Spiel änderbar. Schon gespielte Runden bleiben, wie sie sind (ändern unter „Bearbeiten“).</span></div></div>` +
         `<div class="row" style="margin-top:auto"><span class="mute">Ein laufendes Spiel bleibt gespeichert, bis du ein neues startest.</span><span class="sp"></span>` +
         (S.phase === 'lobby' ? `<button class="btn pri" type="button" data-tab="Lobby">Zur Lobby ▶</button>` : `<button class="btn pri" type="button" data-tab="${phaseTab()}">Laufendes Spiel fortsetzen ▶</button>`) + '</div>';
     },
@@ -104,6 +106,13 @@
     Bearbeiten() { return editView(); },
     Endstand() { return endView(); }
   };
+
+  function tolHtml() {
+    const v = S.tolerancePct;
+    const opts = [5, 10, 15, 20, 25];
+    return `<div class="row"><span>Vorn richtig bei ±</span><span class="seg">${opts.map((n) => `<button type="button" data-tol="${n}" class="${v === n ? 'on' : ''}">${n} %</button>`).join('')}` +
+      `<button type="button" data-tol="?" class="${opts.includes(v) ? '' : 'on'}">${opts.includes(v) ? 'anders …' : v + ' %'}</button></span></div>`;
+  }
 
   function boardView() {
     const cats = S.categories.map((c) => `<div class="cat">${esc(c)}</div>`).join('');
@@ -132,7 +141,7 @@
     const fa = c.frontAnswer;
     let q = `<div class="qtext">${esc(c.text)}</div>`;
     if (c.image) q += `<img src="${esc(c.image)}" alt="" style="max-height:160px;align-self:flex-start">`;
-    if (est) q += `<div class="row" style="font-size:19px"><span>Lösung: <b>${num(c.answer)}</b></span><span>Vorn: <b>${fa != null ? num(fa) : '–'}</b></span>` +
+    if (est) q += tolHtml() + `<div class="row" style="font-size:19px"><span>Lösung: <b>${num(c.answer)}</b></span><span>Vorn: <b>${fa != null ? num(fa) : '–'}</b></span>` +
       `<input id="estIn" inputmode="numeric" placeholder="Schätzung vorn" style="font:inherit;border:2px solid var(--ink);border-radius:10px;padding:8px 10px;width:180px"><button class="btn sm" type="button" data-est>Eintragen</button></div>`;
     else q += `<div class="qopts">${c.options.map((o, i) => `<button type="button" class="qopt${i === c.answer ? ' sol' : ''}${i === fa ? ' front' : ''}" data-fa="${i}"><b>${L[i]}</b>${esc(o)}${i === c.answer ? '<small>✓ Lösung</small>' : ''}</button>`).join('')}</div>` +
       `<span class="mute">Orange umrandet = Antwort von vorn. Kommt von der Tafel, lässt sich hier notfalls antippen.</span>`;
@@ -171,7 +180,7 @@
       const ed = editRow === i;
       const fa = ed && editDraft.frontAnswer !== undefined ? editDraft.frontAnswer : r.frontAnswer;
       const w = ed && editDraft.winner !== undefined ? editDraft.winner : r.winner;
-      const ok = r.type === 'estimate' ? fa != null && Math.abs(fa - r.solution) <= Math.abs(r.solution) * 0.1 : fa === r.solution;
+      const ok = r.type === 'estimate' ? fa != null && Math.abs(fa - r.solution) <= Math.abs(r.solution) * S.tolerancePct / 100 : fa === r.solution;
       const faCell = ed ? (r.type === 'estimate' ? `<input id="edEst" inputmode="numeric" value="${fa ?? ''}" style="width:110px;font:inherit;border:2px solid var(--ink);border-radius:8px;padding:3px 6px">`
         : `<span class="seg">${r.options.map((_, k) => `<button type="button" data-efa="${k}" class="${fa === k ? 'on' : ''}">${L[k]}</button>`).join('')}</span>`)
         : `<b>${fa == null ? '–' : r.type === 'estimate' ? num(fa) : L[fa]}</b>`;
@@ -233,6 +242,12 @@
     if (d.active) return act('setActive', { team: Number(d.active) });
     if (d.fa) return act('frontAnswer', { answer: Number(d.fa) });
     if (d.est !== undefined) { const v = document.getElementById('estIn').value.replace(/\D/g, ''); if (v) act('frontAnswer', { answer: Number(v) }); return; }
+    if (d.tanim) return act('tabletAnim', { on: d.tanim === '1' });
+    if (d.tol) {
+      let pct = d.tol;
+      if (pct === '?') { const v = prompt('Schätzung von vorn gilt als richtig bei ± … % (0–100):', S.tolerancePct); if (v == null || v.trim() === '') return; pct = v.replace(',', '.'); }
+      return act('tolerance', { pct: Number(pct) });
+    }
     if (d.cw) return act('classicWinner', { winner: d.cw === 'tie' ? 'tie' : Number(d.cw) });
     if (d.edit) { editRow = Number(d.edit); editDraft = {}; return render(); }
     if (d.ecancel !== undefined) { editRow = null; return render(); }

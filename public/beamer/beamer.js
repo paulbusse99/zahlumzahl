@@ -100,7 +100,7 @@
   }
 
   function foot(q) {
-    return `<div class="foot"><span class="chip label" style="font-size:20px">Stimmen <span class="led">${esc(q.votesIn || '0/0')}</span></span>` +
+    return `<div class="foot"><span class="chip label" style="font-size:20px">Stimmen <b class="votes">${esc((q.votesIn || '0/0').replace('/', ' / '))}</b></span>` +
       `<span class="led timer" data-timer></span></div>`;
   }
 
