@@ -30,6 +30,7 @@ let game;
 try {
   game = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
   for (const p of Object.values(game.players)) p.connected = false;
+  game.settings = { ...G.DEFAULT_SETTINGS, ...game.settings };
   console.log('Spielstand geladen aus', STATE_FILE);
 } catch {
   game = G.createGame(loadSet(DEFAULT_SET), DEFAULT_SET);
@@ -77,7 +78,16 @@ const wss = new WebSocketServer({ server, path: '/ws' });
 function send(ws, type, payload) {
   if (ws.readyState === 1) ws.send(JSON.stringify({ type, ...payload }));
 }
+// Timer: bei Ablauf einmal neu senden, damit alle Ansichten „Abstimmung beendet“ zeigen
+let timerHandle = null;
+function scheduleTimer() {
+  clearTimeout(timerHandle);
+  const d = game.current && game.current.deadline;
+  if (d && game.phase === 'question') timerHandle = setTimeout(broadcast, Math.max(0, d - Date.now()) + 50);
+}
+
 function broadcast() {
+  scheduleTimer();
   for (const ws of wss.clients) {
     if (ws.role === 'host') send(ws, 'state', { state: G.publicView(game, { forHost: true }), sets: listSets() });
     else if (ws.role === 'board') send(ws, 'state', { state: G.publicView(game) });
@@ -97,6 +107,9 @@ const hostActions = {
   start: () => { if (!game.teams.length) throw new Error('Erst Teams anlegen'); game.phase = 'board'; },
   open: ({ cat, q }) => G.openQuestion(game, cat, q),
   setFront: ({ ids }) => G.setFront(game, ids || []),
+  settings: (patch) => G.updateSettings(game, patch),
+  closeVoting: () => G.closeVoting(game),
+  restartTimer: () => G.startTimer(game),
   cancel: () => { game.current = null; game.phase = 'board'; },
   resolve: ({ frontCorrect }) => G.resolve(game, frontCorrect),
   next: () => G.nextTurn(game),
@@ -108,7 +121,19 @@ const hostActions = {
   },
 };
 
+// Verbindungsprüfung: alle 5 s ein Ping; wer nicht antwortet, gilt als getrennt.
+const HEARTBEAT_MS = Number(process.env.HEARTBEAT_MS) || 5000;
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.isAlive === false) { ws.terminate(); continue; }
+    ws.isAlive = false;
+    ws.ping();
+  }
+}, HEARTBEAT_MS);
+
 wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
   ws.on('message', (raw) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }

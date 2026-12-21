@@ -44,3 +44,18 @@ function renderBoard(el, state, onPick) {
 function renderScores(el, state) {
   el.innerHTML = state.teams.map((t) => `<div class="team ${t.id === state.activeTeamId ? 'active' : ''}"><span>${esc(t.name)}</span><b>${t.score}</b></div>`).join('');
 }
+// Countdown für das Abstimmen. remainingMs kommt vom Server (unabhängig von der Geräteuhr).
+let _cdTimer = null;
+function runCountdown(el, q) {
+  clearInterval(_cdTimer);
+  if (!q || !q.votingOpen) { el.textContent = q && q.votingOpen === false ? 'Abstimmung beendet' : ''; return; }
+  if (q.remainingMs == null) { el.textContent = ''; return; }
+  const end = Date.now() + q.remainingMs;
+  const tick = () => {
+    const s = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    el.textContent = s > 0 ? `noch ${s} s` : 'Abstimmung beendet';
+    if (s <= 0) clearInterval(_cdTimer);
+  };
+  tick();
+  _cdTimer = setInterval(tick, 250);
+}

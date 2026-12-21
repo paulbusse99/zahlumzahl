@@ -15,6 +15,10 @@
   <div id="teamList"></div>
   <div class="row"><input id="teamName" placeholder="Teamname"><button id="addTeam">Team hinzufügen</button></div>
   <div class="row">Personen vorn: <button data-front="1">1</button><button data-front="2">2</button> <span id="frontInfo" class="muted"></span></div>
+  <h2>Wertung und Timer</h2>
+  <div class="row"><label><input type="checkbox" id="setExcl"> Getrennte Geräte ohne Stimme nicht mitzählen</label></div>
+  <div class="row"><label><input type="checkbox" id="setNonVoter"> Nicht abgestimmt zählt als falsch (aus: nur abgegebene Stimmen zählen)</label></div>
+  <div class="row">Timer fürs Abstimmen: <input id="setTimer" type="number" min="0" max="600" step="5" style="width:5em"> s <span class="muted">(0 = aus)</span></div>
   <div class="row">Fragensatz: <select id="setSel"></select><button id="loadSet">Laden (setzt Punkte zurück)</button></div>
   <div class="row"><button class="primary" id="start">Spiel starten</button></div>
 </div>
@@ -34,7 +38,8 @@
   <p><b>Lösung:</b> <span id="qAnswer"></span></p>
   <h3>Wer ist vorn? <span class="muted" id="frontHint"></span></h3>
   <div class="row" id="frontPick"></div>
-  <h3>Abstimmung <span class="muted" id="voteCount"></span></h3>
+  <h3>Abstimmung <span class="muted" id="voteCount"></span> <span id="countdown"></span></h3>
+  <div class="row" id="voteCtl"><button id="closeVoting">Abstimmung schließen</button><button id="restartTimer">Timer neu starten</button></div>
   <table id="statTable"></table>
   <div class="row" id="qButtons">
     <button class="primary" id="frontRight">Vorn richtig</button>
@@ -88,6 +93,9 @@ function render(sets) {
   $('teamList').querySelectorAll('[data-kick]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); host('kickPlayer', { playerId: a.dataset.kick }); }));
   document.querySelectorAll('[data-front]').forEach((b) => b.classList.toggle('primary', +b.dataset.front === s.frontCount));
   $('frontInfo').textContent = `aktuell ${s.frontCount}`;
+  $('setExcl').checked = s.settings.excludeDisconnected;
+  $('setNonVoter').checked = s.settings.nonVoterWrong;
+  if (document.activeElement !== $('setTimer')) $('setTimer').value = s.settings.timerSec;
   if (sets) $('setSel').innerHTML = sets.map((f) => `<option ${f === s.setName ? 'selected' : ''}>${esc(f)}</option>`).join('');
 
   $('activeSel').innerHTML = s.teams.map((t) => `<option value="${t.id}" ${t.id === s.activeTeamId ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
@@ -119,9 +127,12 @@ function renderQuestion(s) {
   }));
 
   $('voteCount').textContent = `(${q.votedCount} Stimmen)`;
-  $('statTable').innerHTML = '<tr><th>Team</th><th>abgestimmt</th><th>richtig</th><th>%</th></tr>' + (q.stats || []).map((st) => {
+  runCountdown($('countdown'), q);
+  $('voteCtl').classList.toggle('hidden', s.phase !== 'question');
+  $('closeVoting').disabled = !q.votingOpen;
+  $('statTable').innerHTML = '<tr><th>Team</th><th>abgestimmt</th><th>getrennt</th><th>richtig</th><th>Basis</th><th>%</th></tr>' + (q.stats || []).map((st) => {
     const t = s.teams.find((x) => x.id === st.teamId);
-    return `<tr><td>${esc(t ? t.name : '?')}</td><td>${st.voted}/${st.members}</td><td>${st.correct}</td><td>${st.percent}</td></tr>`;
+    return `<tr><td>${esc(t ? t.name : '?')}</td><td>${st.voted}/${st.members}</td><td>${st.disconnected}</td><td>${st.correct}</td><td>${st.base}</td><td>${st.percent}</td></tr>`;
   }).join('');
 
   const revealed = s.phase === 'reveal';
@@ -143,6 +154,11 @@ $('showSetup').onclick = () => { showSetup = true; render(); };
 $('activeSel').onchange = () => host('setActiveTeam', { teamId: $('activeSel').value });
 $('frontRight').onclick = () => host('resolve', { frontCorrect: true });
 $('frontWrong').onclick = () => host('resolve', { frontCorrect: false });
+$('setExcl').onchange = () => host('settings', { excludeDisconnected: $('setExcl').checked });
+$('setNonVoter').onchange = () => host('settings', { nonVoterWrong: $('setNonVoter').checked });
+$('setTimer').onchange = () => host('settings', { timerSec: +$('setTimer').value });
+$('closeVoting').onclick = () => host('closeVoting');
+$('restartTimer').onclick = () => host('restartTimer');
 $('cancel').onclick = () => host('cancel');
 $('next').onclick = () => host('next');
 </script>

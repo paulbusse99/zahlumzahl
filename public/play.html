@@ -21,7 +21,7 @@
     <div class="question" id="qText"></div>
     <div class="options" id="qOpts"></div>
     <div class="row hidden" id="estimate"><input id="num" inputmode="decimal" placeholder="Deine Schätzung"> <span id="unit"></span><button class="primary" id="sendNum">Abgeben</button></div>
-    <p id="voted" class="muted"></p>
+    <p><span id="voted" class="muted"></span> <b id="countdown"></b></p>
   </div>
   <div class="box hidden" id="result"><h2 id="resultText"></h2><p id="resultAnswer"></p></div>
 </div>
@@ -66,9 +66,12 @@ function render() {
     const est = q.type === 'estimate';
     $('estimate').classList.toggle('hidden', !est);
     $('unit').textContent = q.unit || '';
-    $('qOpts').innerHTML = est ? '' : q.options.map((o, i) => `<button data-i="${i}" class="${q.myVote === i ? 'chosen' : ''}">${LETTERS[i]}: ${esc(o)}</button>`).join('');
+    const dis = q.votingOpen ? '' : 'disabled';
+    $('qOpts').innerHTML = est ? '' : q.options.map((o, i) => `<button data-i="${i}" ${dis} class="${q.myVote === i ? 'chosen' : ''}">${LETTERS[i]}: ${esc(o)}</button>`).join('');
+    $('sendNum').disabled = !q.votingOpen;
+    runCountdown($('countdown'), q);
     $('qOpts').querySelectorAll('button').forEach((b) => (b.onclick = () => conn.send({ type: 'vote', answer: +b.dataset.i })));
-    $('voted').textContent = q.myVote !== undefined ? `Abgegeben: ${est ? fmtNum(q.myVote) : LETTERS[q.myVote]} (du kannst noch ändern)` : '';
+    $('voted').textContent = q.myVote !== undefined ? `Abgegeben: ${est ? fmtNum(q.myVote) : LETTERS[q.myVote]} ${q.votingOpen ? ' (du kannst noch ändern)' : ''}` : '';
   }
   if (s.phase === 'reveal') {
     const mine = q.myVote;

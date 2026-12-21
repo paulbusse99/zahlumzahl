@@ -17,7 +17,7 @@
   <div class="muted" id="qMeta"></div>
   <div class="question" id="qText"></div>
   <div class="options" id="qOpts"></div>
-  <p id="votes" class="muted"></p>
+  <p><span id="votes" class="muted"></span> <b id="countdown"></b></p>
   <div id="reveal" class="hidden">
     <p><b>Lösung:</b> <span id="answer"></span></p>
     <p id="awards"></p>
@@ -51,6 +51,7 @@ connect({ type: 'hello', role: 'board' }, (msg) => {
       ? q.options.map((o, i) => `<button disabled class="${s.phase === 'reveal' && i === q.answer ? 'correct' : ''}">${LETTERS[i]}: ${esc(o)}</button>`).join('')
       : `<p>Schätzfrage${q.unit ? ' (in ' + esc(q.unit) + ')' : ''}: richtig bei ±${Math.round(s.tolerance * 100)} %</p>`;
     $('votes').textContent = `${q.votedCount} Stimmen abgegeben`;
+    runCountdown($('countdown'), s.phase === 'question' ? q : null);
     $('reveal').classList.toggle('hidden', s.phase !== 'reveal');
     if (s.phase === 'reveal') {
       $('answer').textContent = answerText(q);
