@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zahl um Zahl – Beamer</title>
+<link rel="stylesheet" href="beamer/fonts.css">
+<link rel="stylesheet" href="beamer/beamer.css">
+<style>
+  #demo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(238,240,242,.95); color: #22282B; font: 500 14px 'Rubik', sans-serif; }
+  #demo.off { display: none; }
+  #demo b { margin-right: 4px; }
+  #demo-step { min-width: 260px; font-weight: 700; }
+  #demo button { font: 700 14px 'Rubik', sans-serif; padding: 6px 10px; border: 2px solid #22282B; border-radius: 8px; background: #fff; color: #22282B; cursor: pointer; }
+  #demo button.on { background: #22282B; color: #fff; }
+  #demo .grp { display: flex; gap: 4px; align-items: center; margin-left: 8px; }
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage"></div></div>
+<div id="demo">
+  <b>Demo</b>
+  <button data-go="prev">◀</button><button data-go="next">Weiter ▶</button><button data-go="redraw" title="Wie nach einem Verbindungsabbruch">Neu zeichnen</button>
+  <span id="demo-step"></span>
+  <span class="grp">Vorn: <button data-v="front" data-val="true">richtig</button><button data-v="front" data-val="false">falsch</button></span>
+  <span class="grp">Abstimmung: <button data-v="vote" data-val="0">Gelb</button><button data-v="vote" data-val="1">Orange</button><button data-v="vote" data-val="tie">gleich</button></span>
+  <span class="grp">Schätzen: <button data-v="est" data-val="0">Gelb</button><button data-v="est" data-val="1">Orange</button><button data-v="est" data-val="tie">gleich</button></span>
+  <span class="grp" style="opacity:.6">Tasten: ← → · R neu · H ausblenden</span>
+</div>
+<script src="beamer/beamer.js"></script>
+<script>Beamer.mount(document.getElementById('stage'));</script>
+<script src="beamer/demo.js"></script>
+</body>
+</html>
