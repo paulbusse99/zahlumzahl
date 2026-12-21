@@ -10,6 +10,10 @@
   #conn { position: fixed; right: 10px; bottom: 8px; z-index: 300; font: 700 13px 'Rubik', sans-serif; color: #fff; background: #A6352F; border-radius: 8px; padding: 4px 10px; display: none; }
   #conn.bad { display: block; }
   #lock { position: fixed; left: 8px; bottom: 6px; z-index: 300; font: 700 12px 'Rubik', sans-serif; color: #fff; background: #22282B; border: 2px solid #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  #full { position: fixed; right: 8px; bottom: 6px; z-index: 300; width: 34px; height: 34px; padding: 6px; color: #fff; background: rgba(34,40,43,.55); border: 2px solid rgba(255,255,255,.7); border-radius: 8px; cursor: pointer; opacity: .6; }
+  #full:hover { opacity: 1; }
+  #full svg { width: 100%; height: 100%; display: block; }
+  :fullscreen #full, #full.off { display: none; }
   #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 300; font: 700 16px 'Rubik', sans-serif; color: #fff; background: #22282B; border-radius: 10px; padding: 8px 16px; display: none; }
 </style>
 </head>
@@ -17,9 +21,22 @@
 <div id="viewport"><div id="stage"></div></div>
 <div id="conn"></div>
 <button id="lock" type="button" hidden>🔒 Tafel-Steuerung: PIN eingeben</button>
+<button id="full" type="button" title="Vollbild (Taste F)" aria-label="Vollbild"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <div id="toast"></div>
 <script src="client.js"></script>
 <script src="beamer/beamer.js"></script>
 <script src="beamer/live.js"></script>
+<script>
+  (function () {
+    const b = document.getElementById('full'), d = document.documentElement;
+    if (!d.requestFullscreen && !d.webkitRequestFullscreen) { b.classList.add('off'); return; }
+    function toggle() {
+      if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else (d.requestFullscreen || d.webkitRequestFullscreen).call(d);
+    }
+    b.addEventListener('click', toggle);
+    addEventListener('keydown', (e) => { if ((e.key === 'f' || e.key === 'F') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) toggle(); });
+  })();
+</script>
 </body>
 </html>
