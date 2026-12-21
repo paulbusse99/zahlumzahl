@@ -118,7 +118,8 @@
       };
       return `<div class="head"><div class="head-l">${logo}</div><span class="chip">${esc(s.title || '')}</span></div>` +
         `<div class="lobby-main"><div class="panel join"><img class="big-logo" src="${LOGO}" alt="Zahl um Zahl"><p class="t">Mitspielen</p>` +
-        `<p>Im Browser öffnen:</p><p class="url">${esc(s.url || location.host)}</p><p>Namen eingeben, Team wählen, fertig.</p></div>` +
+        `<p>Im Browser öffnen:</p><p class="url">${esc(s.url || location.host)}</p>` +
+        (s.code ? `<p>Spielcode:</p><p class="code">${esc(s.code)}</p>` : '<p>Namen eingeben, Team wählen, fertig.</p>') + `</div>` +
         `<div class="panel rosters">${roster(0)}${roster(1)}</div></div>`;
     },
 

@@ -14,6 +14,7 @@ Live-Quiz mit Spielbrett (Kategorien × 100–500 Punkte) für den Unterricht. D
 | `/play` | Tablets | Login mit Name + Team, abstimmen |
 | `/offline` | Plan B | Läuft komplett im Browser, Punkte von Hand (ABCD-Karten), kein Tablet nötig |
 | `/beamer` | Neues Beamer-Design (in Arbeit) | Zurzeit nur Demo-Ablauf ohne Spiellogik: Pfeiltasten ← →, R zeichnet neu wie nach einem Verbindungsabbruch, H blendet die Steuerleiste aus |
+| `/tablet` | Neue Tablet-Ansicht (in Arbeit) | Zurzeit nur Demo-Ablauf ohne Spiellogik (Spielcode 4812): Weiter/Zurück unten oder ← →, H blendet die Steuerleiste aus. Hoch- und Querformat |
 
 Spielleitung und Beamer können auch dasselbe Gerät sein: `/host` am Laptop, `/board` als zweites Fenster auf dem Beamer.
 
