@@ -10,6 +10,7 @@
  *   title, url,
  *   teams: [{ name, score }, { name, score }],          // 0 = Gelb, 1 = Orange
  *   active: 0 | 1,
+ *   sound: true | false,                                // Schalter der Spielleitung
  *   players: [{ id, name, team, online }],
  *   categories: [{ name, color }],
  *   cells: [[{ points, played: null | { front: 0|1, frontOk, vote: 0|1|'tie'|null } }]],  // [Kategorie][Zeile]
@@ -206,20 +207,14 @@
   const barPx = (pct) => Math.max(0, Math.min(100, pct)) / 100 * 270;
 
   // ---------- Klang ----------
-  let audio = null;
-  function plopp() {
-    try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      if (audio.state !== 'running') return;
-      const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
-      o.type = 'sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.12);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.2);
-    } catch { /* ohne Ton weiter */ }
-  }
-  addEventListener('pointerdown', () => {
-    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch { /* egal */ }
-  });
+  const snd = (name, opts) => { if (window.Sound) Sound.play(name, opts); };
+  /** Wechselt Seite, Frage oder Schritt, wird Laufendes ausgeblendet. */
+  const stepKey = (s) => [s.screen, s.endShown, s.question && [s.question.cat, s.question.row, s.question.phase]].join();
+  /** Gleicher Inhalt? Ohne Restzeit und (außer in der Lobby) ohne Spielerliste, die auf dem Beamer nicht zu sehen ist. */
+  const sameView = (a, b) => {
+    const key = (s) => JSON.stringify({ ...s, sound: 0, players: s.screen === 'lobby' ? s.players : 0, question: s.question && { ...s.question, remainingMs: s.question.phase === 'intro' ? s.question.remainingMs : 0, timerEnds: 0 } });
+    return key(a) === key(b);
+  };
 
   // ---------- Beamer ----------
   const Beamer = {
@@ -261,6 +256,10 @@
     show(state, { live = true } = {}) {
       const prev = this.cur;
       this.cur = state;
+      // Nichts Sichtbares geändert (z. B. ein Tablet verbindet sich neu): laufende Animation und Ton nicht abbrechen
+      if (live && prev && sameView(prev, state)) return this.tickTimer();
+      if (!live) this.lastLeft = null;
+      if (window.Sound && (!live || (prev && stepKey(prev) !== stepKey(state)))) Sound.stop();
       const g = ++this.gen;
       this.timers.forEach(clearTimeout); this.timers = [];
       this.stage.querySelectorAll('.wipe, .zoom').forEach((n) => n.remove());
@@ -298,6 +297,7 @@
       const tile = this.stage.querySelector(`.cell[data-c="${q.cat}"][data-r="${q.row}"]`);
       if (!tile) { this.swap(state); return; }
       tile.classList.add('glow');
+      snd('feld');
       const sr = this.stage.getBoundingClientRect(), tr = tile.getBoundingClientRect(), k = this.scale || 1;
       const color = state.categories[q.cat].color;
       this.later(650, () => {
@@ -332,7 +332,7 @@
         const known = new Set((prev.players || []).map((p) => p.id));
         const fresh = s.players.filter((p) => !known.has(p.id));
         fresh.forEach((p) => { const n = el.querySelector(`[data-player="${CSS.escape(p.id)}"]`); if (n) n.classList.add('neu'); });
-        if (fresh.length) plopp();
+        if (fresh.length) snd('plopp');
         return;
       }
 
@@ -344,19 +344,23 @@
 
       if (pq.phase === 'intro' && q.phase === 'intro' && q.shown > (pq.shown || 0)) {
         const o = el.querySelector(`[data-opt="${q.shown - 1}"]`); if (o) o.classList.add('pop');
+        snd('antwort');
         return;
       }
       if (pq.phase === 'voteIntro' && q.phase === 'vote' && q.vote && q.vote.classic) {
         const aw = el.querySelectorAll('[data-award]');
         aw.forEach((a) => a.classList.add('pop'));
+        snd('abstimmung', { win: q.vote.winner != null });
         return this.scores(prev, s, el, 500, g);
       }
       if (q.type !== 'estimate') {
         if ((pq.phase === 'open' || pq.phase === 'locked') && q.phase === 'locked' && pq.pick !== q.pick) {
           const o = el.querySelector(`[data-opt="${q.pick}"]`); if (o) o.classList.add('anim');
+          snd('einloggen');
         }
         if (pq.phase === 'locked' && q.phase === 'front') {
           el.querySelectorAll('.stamp').forEach((n) => n.classList.add('anim'));
+          snd(q.frontOk ? 'richtig' : 'falsch');
           if (!q.frontOk) { const o = el.querySelector(`[data-opt="${q.pick}"]`); if (o) o.classList.add('shake'); }
           this.scores(prev, s, el, 500, g);
         }
@@ -364,6 +368,7 @@
       } else {
         if (pq.phase === 'input' && q.phase === 'locked') {
           const f = el.querySelector('.field'); if (f) f.animate([{ transform: 'scale(1.03)' }, { transform: 'none' }], 350);
+          snd('einloggen');
         }
         if (pq.phase === 'locked' && q.phase === 'front') this.animEstimate(prev, s, el, g);
         if (pq.phase === 'voteIntro' && q.phase === 'vote') this.animAvg(prev, s, el, g);
@@ -393,6 +398,7 @@
       bars.forEach((b) => { b.style.height = '0px'; });
       const path = racePath(v.pct);
       const t0 = performance.now(), DUR = 4000, JUMP = 500;
+      snd('abstimmung', { hit: (DUR + JUMP) / 1000, win: v.winner != null });
       const step = (now) => {
         if (g !== this.gen) return;
         const t = now - t0;
@@ -422,7 +428,7 @@
         row.classList.remove('hidden'); row.classList.add('pop');
         count(sol, 0, q.solution, 2600, () => g === this.gen, easeOutSlow);
       }, g);
-      this.later(3500, () => { if (stamp) { stamp.classList.remove('hidden'); stamp.classList.add('anim'); } }, g);
+      this.later(3500, () => { if (stamp) { stamp.classList.remove('hidden'); stamp.classList.add('anim'); } snd(q.frontOk ? 'richtig' : 'falsch'); }, g);
       this.scores(prev, s, el, 3700, g);
     },
 
@@ -430,6 +436,7 @@
       const q = s.question;
       const avg = q.avg || [0, 0];
       const cards = el.querySelectorAll('[data-avg]');
+      snd('abstimmung', { hit: 2.7, win: q.vote.winner != null });
       const wins = [...cards].map((c) => [...c.classList].find((x) => x.startsWith('win-')));
       cards.forEach((c, i) => { if (wins[i]) c.classList.remove(wins[i]); });
       const awards = el.querySelectorAll('[data-award]');
@@ -456,6 +463,7 @@
         led.textContent = '0';
         this.later(delay, () => count(led, 0, t.score, 3000, () => g === this.gen, easeOutSlow, pts), g);
       });
+      this.later(delay, () => snd('endstand'), g);
       this.later(delay + 3300, () => cards.forEach((c, i) => {
         if (!state[i].win) return;
         c.classList.add('win');
@@ -475,9 +483,19 @@
       n.classList.toggle('long', this.input.length > 9);
     },
 
+    /** Ton für die letzten fünf Sekunden und das Ende, nur wenn die Zeit vor unseren Augen heruntergelaufen ist. */
+    timerSound(q) {
+      if (!q || (q.phase !== 'open' && q.phase !== 'input')) { this.lastLeft = null; return; }
+      const left = Math.max(0, Math.ceil(((q.timerEnds || 0) - Date.now()) / 1000)), last = this.lastLeft;
+      this.lastLeft = left;
+      if (last == null || left >= last) return;
+      if (left === 0) snd('zeitum'); else if (left <= 5) snd('tick');
+    },
+
     tickTimer() {
       const n = this.screenEl && this.screenEl.querySelector('[data-timer]');
       const q = this.cur && this.cur.question;
+      this.timerSound(q);
       if (!n || !q) return;
       const left = q.phase === 'intro' ? Math.round((q.remainingMs || 0) / 1000) : Math.max(0, Math.ceil(((q.timerEnds || 0) - Date.now()) / 1000));
       n.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
