@@ -79,3 +79,23 @@ function runCountdown(el, q) {
   tick();
   _cdTimer = setInterval(tick, 250);
 }
+
+// PIN-Abfrage als eigenes Fenster in der Seite (prompt() wird in manchen Browsern/Apps unterdrückt)
+function askPin(text, done, canCancel) {
+  if (document.getElementById('pinAsk')) return;
+  const w = document.createElement('div');
+  w.id = 'pinAsk';
+  w.style.cssText = 'position:fixed;inset:0;z-index:1000;background:rgba(16,24,28,.7);display:flex;align-items:center;justify-content:center;font-family:Rubik,sans-serif';
+  w.innerHTML = '<form style="background:#fff;color:#22282B;border:5px solid #22282B;border-radius:16px;box-shadow:0 6px 0 #22282B;padding:24px;display:flex;flex-direction:column;gap:14px;min-width:300px">' +
+    '<b style="font-size:20px"></b>' +
+    '<input type="password" autocomplete="current-password" inputmode="text" style="font:600 24px Rubik,sans-serif;padding:10px 12px;border:3px solid #22282B;border-radius:10px">' +
+    '<div style="display:flex;gap:10px;justify-content:flex-end">' +
+    (canCancel ? '<button type="button" data-x style="font:600 16px Rubik,sans-serif;padding:10px 16px;border:3px solid #22282B;border-radius:10px;background:#fff;cursor:pointer">Abbrechen</button>' : '') +
+    '<button type="submit" style="font:700 16px Rubik,sans-serif;padding:10px 20px;border:3px solid #22282B;border-radius:10px;background:#22282B;color:#fff;cursor:pointer">OK</button></div></form>';
+  w.querySelector('b').textContent = text;
+  const f = w.querySelector('form'), inp = w.querySelector('input');
+  f.addEventListener('submit', (e) => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; w.remove(); done(v); });
+  const x = w.querySelector('[data-x]'); if (x) x.addEventListener('click', () => w.remove());
+  document.body.appendChild(w);
+  setTimeout(() => inp.focus(), 50);
+}
