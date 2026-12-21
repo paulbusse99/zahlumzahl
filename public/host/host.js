@@ -79,14 +79,14 @@
   // ---------- Seiten ----------
   const views = {
     Start() {
-      const opts = sets.map((n) => `<option${n === S.setName ? ' selected' : ''}>${esc(n)}</option>`).join('');
+      const opts = sets.map((x) => `<option value="${esc(x.name)}"${x.name === S.setName ? ' selected' : ''}>${esc(x.title)}</option>`).join('');
       const mode = (m, t, d) => `<button type="button" class="mode${S.mode === m ? ' on' : ''}" data-mode="${m}"><span class="rd"></span><span><b>${t}</b><span class="mute">${d}</span></span></button>`;
-      return `<div class="cols"><div style="display:flex;flex-direction:column;gap:18px">` +
-        `<div class="card"><h3>Spielcode</h3><div class="row"><span class="code">${S.code}</span><span style="display:flex;flex-direction:column;gap:8px"><button class="btn" type="button" data-a="newCode">Neuen Code würfeln</button><span class="mute">Steht in der Lobby auf dem Beamer.</span></span></div></div>` +
-        `<div class="card"><h3>Fragenset</h3><div class="row"><select id="setSel">${opts}</select><button class="btn" type="button" id="loadSet">Laden</button></div><span class="mute">${esc(S.title)} · ${S.categories.length} Themen. Laden setzt Punkte und Brett zurück, die Spieler bleiben.</span></div></div>` +
+      return `<div class="startgrid">` +
+        `<div class="card"><h3>Spielcode</h3><span class="code">${S.code}</span><button class="btn" type="button" data-a="newCode">Neuen Code würfeln</button><span class="mute">Steht in der Lobby auf dem Beamer.</span></div>` +
+        `<div class="card"><h3>Fragenset</h3><select id="setSel">${opts}</select><button class="btn" type="button" id="loadSet">Laden</button><span class="mute">Aktuell: ${esc(S.title)} · ${S.categories.length} Themen. Laden setzt Punkte und Brett zurück, die Spieler bleiben.</span></div>` +
         `<div class="card"><h3>Modus</h3>${mode('interactive', 'Interaktiv', 'Abstimmen auf den Tablets.')}${mode('classic', 'Klassisch', 'Abstimmen mit Karten, Steuerung nur an der Tafel.')}<span class="mute">Auch mitten im Spiel umstellbar.</span></div>` +
-        `<div class="card"><h3>Tablets</h3><div class="row"><span>Animationen</span><span class="seg"><button type="button" data-tanim="1" class="${S.tabletAnim ? 'on' : ''}">an</button><button type="button" data-tanim="0" class="${S.tabletAnim ? '' : 'on'}">aus</button></span></div><span class="mute">Übergänge mit Streifen, aufploppende Antworten, Stempel und hochzählende Punkte wie am Beamer. Standard aus (schont alte Tablets). Wirkt sofort, auch im laufenden Spiel.</span></div>` +
-        `<div class="card"><h3>Schätzfragen</h3>${tolHtml()}<span class="mute">Ab wann die Schätzung von vorn als richtig gilt. Standard ±10 %, auch mitten im Spiel änderbar. Schon gespielte Runden bleiben, wie sie sind (ändern unter „Bearbeiten“).</span></div></div>` +
+        `<div class="card"><h3>Tablets</h3><div class="row"><span>Animationen</span><span class="seg" data-small><button type="button" data-tanim="1" class="${S.tabletAnim ? 'on' : ''}">an</button><button type="button" data-tanim="0" class="${S.tabletAnim ? '' : 'on'}">aus</button></span></div><span class="mute">Streifen-Übergänge, aufploppende Antworten, Stempel und hochzählende Punkte wie am Beamer. Standard aus (schont alte Tablets). Wirkt sofort.</span></div>` +
+        `<div class="card"><h3>Schätzfragen</h3>${tolHtml()}<span class="mute">Ab wann die Schätzung von vorn als richtig gilt. Standard ±10 %, auch mitten im Spiel änderbar. Gespielte Runden bleiben (ändern unter „Bearbeiten“).</span></div></div>` +
         `<div class="row" style="margin-top:auto"><span class="mute">Ein laufendes Spiel bleibt gespeichert, bis du ein neues startest.</span><span class="sp"></span>` +
         (S.phase === 'lobby' ? `<button class="btn pri" type="button" data-tab="Lobby">Zur Lobby ▶</button>` : `<button class="btn pri" type="button" data-tab="${phaseTab()}">Laufendes Spiel fortsetzen ▶</button>`) + '</div>';
     },
@@ -100,6 +100,7 @@
       };
       return `<div class="row"><h2>Lobby</h2><span class="mute" style="font-size:16px">Spielcode <b style="color:var(--ink)">${S.code}</b> · ${S.players.length} angemeldet · ${on} online</span><span class="sp"></span>` +
         `<button class="btn" type="button" data-a="balance">Teams ausgleichen</button>` +
+        `<button class="btn" type="button" data-kickall${S.players.length ? '' : ' disabled'}>Alle entfernen …</button>` +
         (S.phase === 'lobby' ? `<button class="btn pri" type="button" data-a="start">Spiel starten ▶</button>` : '') + '</div>' +
         `<div class="cols">${col(0)}${col(1)}</div><span class="mute">⇄ schiebt ins andere Team, ✕ entfernt den Namen. Grau = Tablet gerade nicht verbunden.</span>`;
     },
@@ -117,8 +118,8 @@
   function tolHtml() {
     const v = S.tolerancePct;
     const opts = [5, 10, 15, 20, 25];
-    return `<div class="row"><span>Vorn richtig bei ±</span><span class="seg">${opts.map((n) => `<button type="button" data-tol="${n}" class="${v === n ? 'on' : ''}">${n} %</button>`).join('')}` +
-      `<button type="button" data-tol="?" class="${opts.includes(v) ? '' : 'on'}">${opts.includes(v) ? 'anders …' : v + ' %'}</button></span></div>`;
+    return `<div class="row"><span>Vorn richtig bei ±</span><span class="seg">${opts.map((n) => `<button type="button" data-tol="${n}" class="${v === n ? 'on' : ''}">${n}&nbsp;%</button>`).join('')}` +
+      `<button type="button" data-tol="?" title="Anderer Wert" class="${opts.includes(v) ? '' : 'on'}">${opts.includes(v) ? '…' : v + '&nbsp;%'}</button></span></div>`;
   }
 
   function boardView() {
@@ -133,7 +134,7 @@
     const chk = team.map((p) => `<button type="button" class="chk t${S.active}${S.nextFront.includes(p.id) ? ' on' : ''}${p.online ? '' : ' off'}" data-front="${p.id}"><span class="bx">${S.nextFront.includes(p.id) ? '✓' : ''}</span>${esc(p.name)}</button>`).join('');
     const names = S.nextFront.map((id) => pl(id) && pl(id).name).filter(Boolean).join(', ') || '–';
     return `<div class="row"><h2>${TEAMS[S.active]} ist dran</h2><span class="mute" style="font-size:15px">${S.openFields} Felder offen</span><span class="sp"></span>${scoreChips()}</div>` +
-      `<div class="cols"><div class="card" style="flex:1.7"><div class="board" style="grid-template-columns:repeat(${S.categories.length},1fr)">${cats}${cells}</div></div>` +
+      `<div class="cols"><div class="card" style="flex:1.7"><div class="board" style="grid-template-columns:repeat(${S.categories.length},minmax(0,1fr))">${cats}${cells}</div></div>` +
       `<div class="card"><h3>Wer geht nach vorn?</h3><div class="row" style="gap:6px">${chk || '<span class="mute">Niemand im Team</span>'}</div>` +
       `<div class="row"><span class="mute">Personen vorn:</span><span class="seg"><button type="button" data-fc="1" class="${S.frontCount === 1 ? 'on' : ''}">1</button><button type="button" data-fc="2" class="${S.frontCount === 2 ? 'on' : ''}">2</button></span></div>` +
       `<span class="mute">${S.frontConfirmed ? 'Bestätigt. Die Tablets zeigen „Du bist vorn dran“.' : 'Vorschlag: am längsten nicht vorn. Antippen ändert und bestätigt.'}</span>` +
@@ -216,7 +217,8 @@
       `<div class="card"><h3>Aktionen</h3>` +
       (ended ? (S.endShown ? '<div class="note" style="border-color:var(--ink);background:#F6F8F9">Der Endstand wird gerade gezeigt.</div>' : '<button class="btn pri big" type="button" data-a="showEnd">Weiter: Endstand aufdecken ▶</button><span class="mute">Der Beamer zeigt die Seite schon, Punkte und Gewinner kommen mit diesem Klick.</span>') : `<button class="btn pri big" type="button" data-a="end">Endstand auf dem Beamer zeigen ▶</button><span class="mute">Beamer und Tablets wechseln zum Endstand. Aufgedeckt wird mit dem nächsten Klick.</span>`) +
       `<button class="btn" type="button" data-a="resume"${ended ? '' : ' disabled'}>Zurück zum Spiel</button><span class="mute">Auch nach dem Endstand möglich, falls doch weitergespielt wird.</span>` +
-      `<div style="height:2px;background:var(--line)"></div><button class="btn" type="button" data-newgame>Neues Spiel starten …</button><span class="mute">Fragt noch einmal nach. Punkte und Brett werden zurückgesetzt, neuer Spielcode. Die Spieler bleiben angemeldet.</span></div></div>`;
+      `<div style="height:2px;background:var(--line)"></div><button class="btn" type="button" data-newgame>Neues Spiel starten …</button><span class="mute">Fragt noch einmal nach. Punkte und Brett werden zurückgesetzt, neuer Spielcode. Die Spieler bleiben angemeldet.</span>` +
+      `<button class="btn" type="button" data-kickall${S.players.length ? '' : ' disabled'}>Alle Spieler entfernen …</button><span class="mute">Wenn keine Runde mehr folgt: Alle Tablets fliegen raus, es gibt einen neuen Spielcode. Der Punktestand bleibt.</span></div></div>`;
   }
 
   // ---------- Bedienung ----------
@@ -268,6 +270,7 @@
     if (d.edel) { if (confirm('Runde löschen? Das Feld wird wieder frei, die Punkte fallen weg.')) { act('deleteRound', { i: Number(d.edel) }); editRow = null; } return; }
     if (d.adj) { const [t, v] = d.adj.split(':').map(Number); return act('adjust', { team: t, delta: v }); }
     if (d.set) { const v = prompt(`Neuer Punktestand für ${TEAMS[d.set]}:`, S.teams[d.set].score); if (v != null && v.trim() !== '') act('setScore', { team: Number(d.set), value: Number(v) }); return; }
+    if (d.kickall !== undefined) { if (confirm(`Alle ${S.players.length} Spieler entfernen? Die Tablets landen wieder beim Spielcode, es gibt einen neuen Code.`)) act('kickAll'); return; }
     if (d.newgame !== undefined) { if (confirm('Neues Spiel starten? Punkte und Brett werden zurückgesetzt, es gibt einen neuen Spielcode.')) { act('newGame'); tab = 'Lobby'; tabManual = false; } }
   });
 

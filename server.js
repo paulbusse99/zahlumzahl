@@ -17,6 +17,18 @@ const STATE_FILE = path.join(DATA_DIR, 'state.json');
 function listSets() {
   return fs.readdirSync(QUESTIONS_DIR).filter((f) => f.endsWith('.json')).sort();
 }
+// Für die Spielleitung: Dateiname + Titel (Titel lesbarer als der Dateiname)
+let setCache = { key: '', list: [] };
+function setInfo() {
+  const names = listSets(), key = names.join('|');
+  if (setCache.key !== key) {
+    setCache = { key, list: names.map((name) => {
+      try { const d = JSON.parse(fs.readFileSync(path.join(QUESTIONS_DIR, name), 'utf8')); return { name, title: [d.title, d.subtitle].filter(Boolean).join(' – ') || name }; }
+      catch { return { name, title: name }; }
+    }) };
+  }
+  return setCache.list;
+}
 function loadSet(name) {
   if (!listSets().includes(name)) throw new Error('Fragensatz nicht gefunden: ' + name);
   const data = JSON.parse(fs.readFileSync(path.join(QUESTIONS_DIR, name), 'utf8'));
@@ -101,7 +113,7 @@ function scheduleTimer() {
 }
 
 function stateFor(ws) {
-  if (ws.role === 'host') return { state: G.hostView(game), sets: listSets(), undo: undoAvailable() };
+  if (ws.role === 'host') return { state: G.hostView(game), sets: setInfo(), undo: undoAvailable() };
   if (ws.role === 'beamer') return { state: G.beamerView(game, { url: PUBLIC_URL || ws.hostHeader }), control: !!ws.auth };
   return { state: G.tabletView(game, ws.playerId, ws.code) };
 }
@@ -125,6 +137,7 @@ const hostActions = {
   },
   start: () => { game.phase = 'board'; },
   kick: ({ playerId }) => { delete game.players[playerId]; },
+  kickAll: () => { game.players = {}; game.code = G.newCode(game.code); if (game.phase === 'board') game.pendingFront = null; },
   moveTeam: ({ playerId }) => G.moveTeam(game, playerId),
   balance: () => G.balanceTeams(game),
   setActive: ({ team }) => { game.active = team === 1 ? 1 : 0; if (game.phase === 'board') game.pendingFront = null; },

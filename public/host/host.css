@@ -51,7 +51,7 @@ select { font: inherit; font-weight: 700; border: 2px solid var(--ink); border-r
 .score.on { border-color: var(--ink); }
 .score b { font-size: 18px; font-weight: 800; }
 .board { display: grid; gap: 10px; }
-.board .cat { font: 700 14px 'Oswald', sans-serif; text-transform: uppercase; text-align: center; min-height: 30px; display: flex; align-items: center; justify-content: center; }
+.board .cat { font: 700 14px 'Oswald', sans-serif; text-transform: uppercase; text-align: center; min-height: 30px; display: flex; align-items: center; justify-content: center; overflow-wrap: anywhere; hyphens: auto; font-size: 13px; }
 .board .cell { height: 58px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; font-weight: 800; font-size: 21px; }
 .board .cell.used { background: var(--bg); color: #B8BEC4; border: 2px dashed #B8BEC4; cursor: default; }
 .chk { display: inline-flex; align-items: center; gap: 8px; border: 2px solid var(--line); border-radius: 10px; padding: 6px 10px; font-weight: 700; font-size: 15px; background: #fff; }
@@ -94,3 +94,18 @@ table.rounds tr.ed td { background: #FFF7E8; }
 #err { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 10px; padding: 10px 18px; font-weight: 700; display: none; z-index: 50; }
 #conn { position: fixed; right: 10px; bottom: 8px; font-size: 13px; font-weight: 700; color: #fff; background: #A6352F; border-radius: 8px; padding: 4px 10px; display: none; }
 #conn.bad { display: block; }
+
+/* Start: Karten im Raster, passen sich der Breite an (auch mit offener Teilnehmerliste) */
+.startgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; align-items: start; }
+.startgrid .card { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.startgrid .code { font-size: 64px; letter-spacing: .08em; }
+.startgrid .btn { align-self: flex-start; }
+.startgrid select { width: 100%; max-width: 100%; }
+.seg { flex-wrap: nowrap; max-width: 100%; }
+.seg button { white-space: nowrap; }
+.startgrid .row { flex-wrap: wrap; }
+.startgrid .seg { display: flex; width: 100%; }
+.startgrid .seg button { flex: 1; padding: 6px 2px; }
+.startgrid .seg[data-small] { width: auto; }
+.startgrid select { font-size: 15px; }
+.startgrid .seg[data-small] button { flex: none; padding: 4px 10px; }
