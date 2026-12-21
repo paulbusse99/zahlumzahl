@@ -51,7 +51,7 @@ body { font-family: 'Rubik', sans-serif; }
 .join .big-logo { display: block; height: 190px; width: 183px; margin: 0 auto; }
 .join .t { font: 700 26px 'Oswald', sans-serif; text-transform: uppercase; }
 .join .url { background: var(--led-bg); border: 4px solid var(--ink); border-radius: 12px; padding: 12px 16px; font-family: 'Share Tech Mono', monospace; font-size: 34px; color: var(--led); text-shadow: 0 0 8px rgba(255,59,47,.8); }
-.join .code { padding: 6px 16px; font-size: 56px; letter-spacing: .3em; text-align: center; }
+.join .code { font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: .15em; }
 .rosters { flex: 1; padding: 28px; display: flex; gap: 24px; }
 .roster { flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .roster-h { display: flex; align-items: center; justify-content: space-between; border: 4px solid var(--ink); border-radius: 16px; padding: 6px 16px; font: 700 26px 'Oswald', sans-serif; text-transform: uppercase; color: var(--ink); }
