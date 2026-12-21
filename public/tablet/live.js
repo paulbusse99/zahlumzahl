@@ -33,6 +33,7 @@
       }
       if (s.screen !== 'code' && s.screen !== 'login' && !editing) loginError = null;
       last = s;
+      document.body.classList.toggle('noanim', s.anim === false);
       render();
     } else if (msg.type === 'codeOk') {
       codeError = false; ls.set(K.code, msg.code); Tablet.codeBuf = '';

@@ -78,6 +78,7 @@
         `<div class="card"><h3>Spielcode</h3><div class="row"><span class="code">${S.code}</span><span style="display:flex;flex-direction:column;gap:8px"><button class="btn" type="button" data-a="newCode">Neuen Code würfeln</button><span class="mute">Steht in der Lobby auf dem Beamer.</span></span></div></div>` +
         `<div class="card"><h3>Fragenset</h3><div class="row"><select id="setSel">${opts}</select><button class="btn" type="button" id="loadSet">Laden</button></div><span class="mute">${esc(S.title)} · ${S.categories.length} Themen. Laden setzt Punkte und Brett zurück, die Spieler bleiben.</span></div></div>` +
         `<div class="card"><h3>Modus</h3>${mode('interactive', 'Interaktiv', 'Abstimmen auf den Tablets.')}${mode('classic', 'Klassisch', 'Abstimmen mit Karten, Steuerung nur an der Tafel.')}<span class="mute">Auch mitten im Spiel umstellbar.</span></div>` +
+        `<div class="card"><h3>Tablets</h3><div class="row"><span>Animationen</span><span class="seg"><button type="button" data-tanim="1" class="${S.tabletAnim ? 'on' : ''}">an</button><button type="button" data-tanim="0" class="${S.tabletAnim ? '' : 'on'}">aus</button></span></div><span class="mute">Bei ruckelnden oder langsamen Tablets ausschalten. Wirkt sofort, auch im laufenden Spiel.</span></div>` +
         `<div class="card"><h3>Schätzfragen</h3>${tolHtml()}<span class="mute">Ab wann die Schätzung von vorn als richtig gilt. Standard ±10 %, auch mitten im Spiel änderbar. Schon gespielte Runden bleiben, wie sie sind (ändern unter „Bearbeiten“).</span></div></div>` +
         `<div class="row" style="margin-top:auto"><span class="mute">Ein laufendes Spiel bleibt gespeichert, bis du ein neues startest.</span><span class="sp"></span>` +
         (S.phase === 'lobby' ? `<button class="btn pri" type="button" data-tab="Lobby">Zur Lobby ▶</button>` : `<button class="btn pri" type="button" data-tab="${phaseTab()}">Laufendes Spiel fortsetzen ▶</button>`) + '</div>';
@@ -241,6 +242,7 @@
     if (d.active) return act('setActive', { team: Number(d.active) });
     if (d.fa) return act('frontAnswer', { answer: Number(d.fa) });
     if (d.est !== undefined) { const v = document.getElementById('estIn').value.replace(/\D/g, ''); if (v) act('frontAnswer', { answer: Number(v) }); return; }
+    if (d.tanim) return act('tabletAnim', { on: d.tanim === '1' });
     if (d.tol) {
       let pct = d.tol;
       if (pct === '?') { const v = prompt('Schätzung von vorn gilt als richtig bei ± … % (0–100):', S.tolerancePct); if (v == null || v.trim() === '') return; pct = v.replace(',', '.'); }

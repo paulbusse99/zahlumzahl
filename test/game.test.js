@@ -190,3 +190,11 @@ test('Schätzspanne änderbar', () => {
   assert.equal(G.frontCorrect(g, q, 1150), true);
   assert.equal(G.hostView(g).tolerancePct, 20);
 });
+
+test('Animationen auf Tablets abschaltbar', () => {
+  const { g, a2 } = setup();
+  assert.equal(G.tabletView(g, a2.id).anim, true);
+  g.tabletAnim = false;
+  assert.equal(G.tabletView(g, a2.id).anim, false);
+  assert.equal(G.hostView(g).tabletAnim, false);
+});
