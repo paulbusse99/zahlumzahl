@@ -1,0 +1,20 @@
+# Vorlage für /srv/zahlumzahl/compose.yaml auf dem Server (neben dem Git-Klon in ./app).
+# Kein Port nach außen: erreichbar nur über Caddy im Docker-Netz "web".
+services:
+  zahlumzahl:
+    build: ./app
+    container_name: zahlumzahl
+    restart: unless-stopped
+    env_file: .env                     # HOST_PIN=...
+    volumes:
+      - ./app/questions:/app/questions:ro   # Fragensätze, kommen per git pull
+      - zahlumzahl-data:/app/data           # Spielstand überlebt Neustarts
+    networks:
+      - web
+
+volumes:
+  zahlumzahl-data:   # benanntes Volume statt Bind-Mount: keine root-Rechte-Falle
+
+networks:
+  web:
+    external: true

@@ -77,24 +77,47 @@ Umgebungsvariablen: `PORT` (3000), `HEARTBEAT_MS` (15000, Abstand der Verbindung
 
 Neues Spiel von vorn: in der Spielleitung den Fragensatz neu laden (Teams bleiben) oder den Server stoppen und `data/state.json` löschen.
 
-## Deploy auf dem eigenen Linux-Server (Docker + Caddy)
+## Deploy auf dem netcup-VPS (Docker + Caddy)
 
-1. Subdomain per DNS auf den Server zeigen lassen.
-2. App starten:
+Gleiches Muster wie beim Lehrplaner (siehe dort `docs/deployment.md`): Die App läuft als Container im Docker-Netz `web`, veröffentlicht keinen Port, und Caddy unter `/srv/caddy` übernimmt TLS.
 
+```text
+/srv/zahlumzahl/app            Git-Klon dieses Repos
+/srv/zahlumzahl/compose.yaml   Kopie von deploy/compose.yaml
+/srv/zahlumzahl/.env           HOST_PIN=..., chmod 600, nicht im Repo
+/srv/zahlumzahl/deploy.sh      Kopie von deploy/deploy.sh (nur für automatisches Deployment)
+```
+
+### Einmalig einrichten
+
+1. DNS: A-Eintrag (und AAAA) für die Subdomain auf `152.53.248.192`. Mit `dig +short <subdomain>` prüfen, bevor Caddy neu lädt (Let's-Encrypt-Sperre bei Fehlversuchen).
+2. Deploy-Key wie beim Lehrplaner (Lesezugriff genügt):
    ```bash
-   git clone https://github.com/paulbusse99/zahlumzahl.git && cd zahlumzahl
-   cp .env.example .env && nano .env     # HOST_PIN setzen
+   ssh-keygen -t ed25519 -C "deploy-zahlumzahl" -f ~/.ssh/deploy_zahlumzahl -N ""
+   # .pub bei GitHub → zahlumzahl → Settings → Deploy keys eintragen
+   # ~/.ssh/config:  Host github-zahlumzahl / HostName github.com / User git / IdentityFile ~/.ssh/deploy_zahlumzahl
+   git clone git@github-zahlumzahl:paulbusse99/zahlumzahl.git /srv/zahlumzahl/app
+   ```
+3. Compose und PIN:
+   ```bash
+   cd /srv/zahlumzahl
+   cp app/deploy/compose.yaml compose.yaml
+   echo "HOST_PIN=bitte-aendern" > .env && chmod 600 .env
    docker compose up -d --build
    ```
+4. Den Block aus `deploy/Caddyfile` (Subdomain anpassen) in `/srv/caddy/Caddyfile` einfügen, dann:
+   ```bash
+   cd /srv/caddy && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+   ```
 
-3. Den Eintrag aus `deploy/Caddyfile` mit der echten Subdomain ins Caddyfile übernehmen und Caddy neu laden (`caddy reload` bzw. `docker exec <caddy-container> caddy reload --config /etc/caddy/Caddyfile`).
-   - Caddy direkt auf dem Server: `reverse_proxy 127.0.0.1:3000` (so ist `docker-compose.yml` voreingestellt).
-   - Caddy als Container: in `docker-compose.yml` das Netzwerk von Caddy eintragen (auskommentierter Block) und `reverse_proxy zahlumzahl:3000` verwenden.
+### Aktualisieren
 
-Update: `git pull && docker compose up -d --build`. Fragensätze in `questions/` lassen sich ohne Neubau ändern (Volume), danach `docker compose restart`.
+Von Hand: `cd /srv/zahlumzahl/app && git pull && cd .. && docker compose up -d --build`.
+Neue Fragensätze kommen per `git pull` und brauchen nur `docker compose restart`.
 
-Alternativen ohne Docker bzw. mit nginx: `deploy/zahlumzahl.service` (systemd) und `deploy/nginx.conf`.
+Automatisch (optional, wie beim Lehrplaner): `.github/workflows/deploy.yml` testet jeden Push und löst danach per SSH `/srv/zahlumzahl/deploy.sh` aus. Einrichtung analog zu `docs/deployment.md` im Lehrplaner (eigener, auf das Skript beschränkter Schlüssel in `authorized_keys`, Secrets `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_KNOWN_HOSTS`). Der Deploy-Schritt läuft erst, wenn unter Settings → Variables `DEPLOY_ENABLED=true` gesetzt ist.
+
+Alternativen ohne Docker bzw. mit nginx: `deploy/zahlumzahl.service` und `deploy/nginx.conf`.
 
 ## Plan B ohne Tablets
 
