@@ -10,7 +10,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const HOST_PIN = process.env.HOST_PIN || ''; // leer = keine PIN (nur lokal sinnvoll)
 const QUESTIONS_DIR = process.env.QUESTIONS_DIR || path.join(__dirname, 'questions');
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-const DEFAULT_SET = process.env.QUESTIONS || 'klasse7-weihnachten.json';
+const DEFAULT_SET = process.env.QUESTIONS || 'klasse7-weihnachten-set1.json';
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 
 // ---------- Fragensätze ----------
