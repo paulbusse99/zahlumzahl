@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#44809D">
+<title>Zahl um Zahl – Mitspielen</title>
+<link rel="stylesheet" href="beamer/fonts.css">
+<link rel="stylesheet" href="tablet/tablet.css">
+</head>
+<body>
+<div id="app" class="app"></div>
+<div id="conn">Verbindung wird wiederhergestellt …</div>
+<div id="demo">
+  <b>Demo</b>
+  <button type="button" data-go="prev">◀</button><button type="button" data-go="next">Weiter ▶</button>
+  <span id="demo-step"></span>
+  <button type="button" data-go="conn" title="Verbindungsabbruch zeigen">Abbruch</button>
+</div>
+<script src="tablet/tablet.js"></script>
+<script>Tablet.mount(document.getElementById('app'));</script>
+<script src="tablet/demo.js"></script>
+</body>
+</html>

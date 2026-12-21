@@ -3,81 +3,145 @@ const test = require('node:test');
 const assert = require('node:assert');
 const G = require('../lib/game');
 
-const set = { title: 'T', categories: [{ name: 'K', questions: [
-  { points: 100, type: 'choice', question: '1+1', options: ['1', '2', '3', '4'], answer: 1 },
-  { points: 200, type: 'estimate', question: 'x', answer: 1000 },
-] }] };
+const set = {
+  title: 'T',
+  categories: [
+    { name: 'K1', questions: [{ points: 100, type: 'choice', question: '1+1', options: ['1', '2', '3', '4'], answer: 1, time: 30 }] },
+    { name: 'K2', questions: [{ points: 200, type: 'estimate', question: 'Wie viel?', answer: 1000 }] },
+  ],
+};
 
 function setup() {
   const g = G.createGame(set, 's.json');
-  const a = G.addTeam(g, 'A'), b = G.addTeam(g, 'B');
-  const p = (n, t) => G.joinPlayer(g, { name: n, teamId: t.id });
-  return { g, a, b, a1: p('a1', a), a2: p('a2', a), a3: p('a3', a), b1: p('b1', b), b2: p('b2', b) };
+  const p = (name, team) => G.joinPlayer(g, { name, team, code: g.code });
+  const a1 = p('A1', 0), a2 = p('A2', 0), a3 = p('A3', 0), b1 = p('B1', 1), b2 = p('B2', 1);
+  g.phase = 'board';
+  return { g, a1, a2, a3, b1, b2 };
 }
 
-test('vorn richtig + bessere Abstimmung', () => {
-  const { g, a, b, a1, a2, a3, b1, b2 } = setup();
-  G.openQuestion(g, 0, 0);
-  G.setFront(g, [a1.id]);
-  assert.throws(() => G.vote(g, a1.id, 1));
-  G.vote(g, a2.id, 1); G.vote(g, a3.id, 1); // A: 100 %
-  G.vote(g, b1.id, 1); G.vote(g, b2.id, 0); // B: 50 %
-  G.resolve(g, true);
-  assert.strictEqual(a.score, 200);
-  assert.strictEqual(b.score, 0);
+test('Spielcode wird geprüft', () => {
+  const g = G.createGame(set, 's.json');
+  assert.throws(() => G.joinPlayer(g, { name: 'X', team: 0, code: '0000' }), /Code/);
+  assert.equal(G.tabletView(g, null, '0000').screen, 'code');
+  assert.equal(G.tabletView(g, null, g.code).screen, 'login');
 });
 
-test('Gleichstand: beide bekommen Punkte; Nichtabstimmer zählen als falsch', () => {
-  const { g, a, b, a1, a2, a3, b1 } = setup();
-  G.openQuestion(g, 0, 0);
-  G.setFront(g, [a1.id]);
-  G.vote(g, a2.id, 1); // A: 1/2 = 50 %
-  G.vote(g, b1.id, 1); // B: 1/2 = 50 %
-  G.resolve(g, false);
-  assert.strictEqual(a.score, 100);
-  assert.strictEqual(b.score, 100);
+test('Gleicher Name: verbunden = Fehler, getrennt = Wiedererkennung', () => {
+  const { g, a1 } = setup();
+  assert.throws(() => G.joinPlayer(g, { name: 'a1', team: 0, code: g.code }), /schon/);
+  a1.connected = false;
+  const again = G.joinPlayer(g, { name: 'A1', team: 0, code: g.code });
+  assert.equal(again.id, a1.id);
 });
 
-test('Schätzfrage ±10 %', () => {
+test('Ablauf Auswahlfrage: vorn richtig + Abstimmung', () => {
+  const { g, a1, a2, a3, b1, b2 } = setup();
+  assert.deepEqual(G.nextFront(g), [a1.id]); // Vorschlag: alphabetisch, noch niemand vorn
+  G.openQuestion(g, 0, 0);
+  assert.deepEqual(g.current.front, [a1.id]);
+  assert.throws(() => G.vote(g, a1.id, 1), /nicht möglich/);
+  G.vote(g, a2.id, 1); G.vote(g, a3.id, 1); // Gelb 2/2 = 100 %
+  G.vote(g, b1.id, 1); G.vote(g, b2.id, 0); // Orange 1/2 = 50 %
+  assert.throws(() => G.advance(g), /vorn/);
+  G.setFrontAnswer(g, 1);
+  assert.throws(() => G.vote(g, a2.id, 2), /nicht möglich/);
+  assert.equal(G.advance(g), 'front');
+  assert.deepEqual(G.scores(g), [100, 0]);
+  assert.equal(G.advance(g), 'vote');
+  assert.deepEqual(G.scores(g), [200, 0]);
+  const bv = G.beamerView(g);
+  assert.deepEqual(bv.question.vote.pct, [100, 50]);
+  assert.equal(G.advance(g), 'board');
+  assert.equal(g.active, 1);
+  assert.equal(a1.lastFront, 1);
+});
+
+test('Schätzfrage: Durchschnitt näher dran gewinnt', () => {
+  const { g, a2, a3, b2 } = setup();
+  g.active = 1; // vorn: B1
+  G.openQuestion(g, 1, 0);
+  G.vote(g, a2.id, 900); G.vote(g, a3.id, 1300); // Gelb Ø 1100
+  G.vote(g, b2.id, '1.050'); // Orange Ø 1050
+  G.openInput(g);
+  G.setFrontAnswer(g, 1080); // ±10 % → richtig
+  G.advance(g); G.advance(g);
+  const r = g.rounds[0];
+  assert.equal(r.frontOk, true);
+  assert.equal(r.winner, 1);
+  assert.deepEqual(G.scores(g), [0, 400]);
+});
+
+test('Lösung erst nach dem Auflösen sichtbar', () => {
+  const { g, a2 } = setup();
+  G.openQuestion(g, 0, 0);
+  assert.equal(G.beamerView(g).question.answer, undefined);
+  assert.equal(G.tabletView(g, a2.id).question.answer, undefined);
+  G.setFrontAnswer(g, 0);
+  assert.equal(G.beamerView(g).question.answer, undefined);
+  G.advance(g);
+  assert.equal(G.beamerView(g).question.answer, 1);
+  assert.equal(G.tabletView(g, a2.id).question.answer, 1);
+});
+
+test('Getrennte ohne Stimme zählen nicht, Nichtabstimmer zählen als falsch', () => {
+  const { g, a2, a3, b1 } = setup();
+  G.openQuestion(g, 0, 0); // vorn: A1
+  G.vote(g, a2.id, 1); a3.connected = false; // Gelb 1/1
+  G.vote(g, b1.id, 1); // Orange 1/2 (B2 verbunden, ohne Stimme)
+  const st = G.voteStats(g);
+  assert.deepEqual([st[0].pct, st[1].pct], [100, 50]);
+});
+
+test('Timer, +15 s und verspätete Stimmen', () => {
+  const { g, a2 } = setup();
+  const t0 = Date.now();
+  G.openQuestion(g, 0, 0, t0);
+  assert.ok(G.votingOpen(g, t0 + 29000));
+  assert.ok(!G.votingOpen(g, t0 + 31000));
+  G.addTime(g, 15, t0 + 31000);
+  assert.ok(G.votingOpen(g, t0 + 40000));
+  assert.throws(() => G.vote(g, a2.id, 1, 99), /vorbei/);
+});
+
+test('Klassisch: Spielleitung wählt den Sieger, Tablets warten', () => {
+  const { g, a2 } = setup();
+  g.mode = 'classic';
+  G.openQuestion(g, 0, 0);
+  assert.equal(G.tabletView(g, a2.id).screen, 'wait');
+  G.setFrontAnswer(g, 1); G.advance(g);
+  assert.throws(() => G.advance(g), /Team/);
+  G.setClassicWinner(g, 'tie'); G.advance(g);
+  assert.deepEqual(G.scores(g), [200, 100]);
+});
+
+test('Bearbeiten, Punkte von Hand, Feld freigeben', () => {
   const { g } = setup();
-  const q = { type: 'estimate', answer: 1000 };
-  assert.ok(G.isCorrect(g, q, 1100));
-  assert.ok(G.isCorrect(g, q, 900));
-  assert.ok(!G.isCorrect(g, q, 1101));
+  G.openQuestion(g, 0, 0); G.setFrontAnswer(g, 1); G.advance(g); G.advance(g); G.advance(g);
+  assert.deepEqual(G.scores(g), [100, 0]); // vorn richtig, Abstimmung: niemand gestimmt → kein Sieger
+  G.editRound(g, 0, { frontAnswer: 2, winner: 1 });
+  assert.deepEqual(G.scores(g), [0, 100]);
+  G.adjustScore(g, 0, 50); G.setScore(g, 1, 500);
+  assert.deepEqual(G.scores(g), [50, 500]);
+  G.deleteRound(g, 0);
+  assert.equal(g.categories[0].questions[0].used, false);
+  assert.deepEqual(G.scores(g), [50, 400]);
 });
 
-test('Lösung nicht in der Teilnehmersicht', () => {
+test('Falsches Feld: zurück zum Brett, Feld bleibt offen', () => {
   const { g, a2 } = setup();
+  G.openQuestion(g, 0, 0); G.vote(g, a2.id, 1);
+  G.cancel(g);
+  assert.equal(g.phase, 'board');
+  assert.equal(g.categories[0].questions[0].used, false);
   G.openQuestion(g, 0, 0);
-  const v = G.publicView(g, { playerId: a2.id });
-  assert.strictEqual(v.current.answer, undefined);
-  assert.strictEqual(v.current.votes, undefined);
+  assert.deepEqual(g.current.votes, {});
 });
 
-test('Getrennte Geräte ohne Stimme zählen nicht (abschaltbar)', () => {
-  const { g, a, b, a1, a2, a3, b1, b2 } = setup();
+test('Vorn bestätigt: Tablet zeigt „vorn“, Vorschlag wechselt', () => {
+  const { g, a1, a2 } = setup();
+  G.setFront(g, [a2.id]);
+  assert.equal(G.tabletView(g, a2.id).screen, 'vorn');
+  assert.equal(G.tabletView(g, a1.id).screen, 'wait');
   G.openQuestion(g, 0, 0);
-  G.setFront(g, [a1.id]);
-  G.vote(g, a2.id, 1); a3.connected = false; // A: 1/1 = 100 %
-  G.vote(g, b1.id, 1); // B: 1/2 = 50 % (b2 verbunden, nicht abgestimmt)
-  let st = G.voteStats(g);
-  assert.deepStrictEqual(st.map((x) => x.percent), [100, 50]);
-  G.updateSettings(g, { excludeDisconnected: false });
-  st = G.voteStats(g);
-  assert.deepStrictEqual(st.map((x) => x.percent), [50, 50]);
-  G.updateSettings(g, { nonVoterWrong: false });
-  st = G.voteStats(g);
-  assert.deepStrictEqual(st.map((x) => x.percent), [100, 100]);
-});
-
-test('Timer schließt die Abstimmung', () => {
-  const { g, a2 } = setup();
-  G.updateSettings(g, { timerSec: 30 });
-  G.openQuestion(g, 0, 0);
-  assert.ok(G.votingOpen(g));
-  assert.ok(!G.votingOpen(g, Date.now() + 31000));
-  G.closeVoting(g);
-  assert.throws(() => G.vote(g, a2.id, 1));
-  G.startTimer(g);
-  G.vote(g, a2.id, 1);
+  assert.deepEqual(g.current.front, [a2.id]);
 });

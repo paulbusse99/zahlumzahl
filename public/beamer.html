@@ -7,28 +7,19 @@
 <link rel="stylesheet" href="beamer/fonts.css">
 <link rel="stylesheet" href="beamer/beamer.css">
 <style>
-  #demo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(238,240,242,.95); color: #22282B; font: 500 14px 'Rubik', sans-serif; }
-  #demo.off { display: none; }
-  #demo b { margin-right: 4px; }
-  #demo-step { min-width: 260px; font-weight: 700; }
-  #demo button { font: 700 14px 'Rubik', sans-serif; padding: 6px 10px; border: 2px solid #22282B; border-radius: 8px; background: #fff; color: #22282B; cursor: pointer; }
-  #demo button.on { background: #22282B; color: #fff; }
-  #demo .grp { display: flex; gap: 4px; align-items: center; margin-left: 8px; }
+  #conn { position: fixed; right: 10px; bottom: 8px; z-index: 300; font: 700 13px 'Rubik', sans-serif; color: #fff; background: #A6352F; border-radius: 8px; padding: 4px 10px; display: none; }
+  #conn.bad { display: block; }
+  #lock { position: fixed; left: 8px; bottom: 6px; z-index: 300; font: 700 12px 'Rubik', sans-serif; color: rgba(255,255,255,.55); background: none; border: 0; cursor: pointer; }
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 300; font: 700 16px 'Rubik', sans-serif; color: #fff; background: #22282B; border-radius: 10px; padding: 8px 16px; display: none; }
 </style>
 </head>
 <body>
 <div id="viewport"><div id="stage"></div></div>
-<div id="demo">
-  <b>Demo</b>
-  <button data-go="prev">◀</button><button data-go="next">Weiter ▶</button><button data-go="redraw" title="Wie nach einem Verbindungsabbruch">Neu zeichnen</button>
-  <span id="demo-step"></span>
-  <span class="grp">Vorn: <button data-v="front" data-val="true">richtig</button><button data-v="front" data-val="false">falsch</button></span>
-  <span class="grp">Abstimmung: <button data-v="vote" data-val="0">Gelb</button><button data-v="vote" data-val="1">Orange</button><button data-v="vote" data-val="tie">gleich</button></span>
-  <span class="grp">Schätzen: <button data-v="est" data-val="0">Gelb</button><button data-v="est" data-val="1">Orange</button><button data-v="est" data-val="tie">gleich</button></span>
-  <span class="grp" style="opacity:.6">Tasten: ← → · R neu · H ausblenden</span>
-</div>
+<div id="conn"></div>
+<button id="lock" type="button" hidden>🔒 Tafel-Steuerung: PIN eingeben</button>
+<div id="toast"></div>
+<script src="client.js"></script>
 <script src="beamer/beamer.js"></script>
-<script>Beamer.mount(document.getElementById('stage'));</script>
-<script src="beamer/demo.js"></script>
+<script src="beamer/live.js"></script>
 </body>
 </html>

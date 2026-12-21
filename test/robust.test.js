@@ -52,7 +52,7 @@ function client(port, hello) {
   return c;
 }
 
-test('30 Tablets: Abbruch, Neuverbinden, Rückgängig, Neustart', async () => {
+test('30 Tablets: Code, Abbruch, Neuverbinden, Rückgängig, Neustart', async () => {
   const port = 3900 + Math.floor(Math.random() * 500);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zuz-'));
   let proc = await startServer(port, dataDir);
@@ -60,41 +60,47 @@ test('30 Tablets: Abbruch, Neuverbinden, Rückgängig, Neustart', async () => {
     const host = client(port, { type: 'hello', role: 'host', pin: 'pin' });
     await host.open();
     const act = (action, data) => host.send({ type: 'host', action, data });
-    act('addTeam', { name: 'Gelb' });
-    act('addTeam', { name: 'Orange' });
-    await host.until(() => host.state && host.state.teams.length === 2);
-    const [gelb, orange] = host.state.teams;
+    await host.until(() => host.state);
+    const code = host.state.code;
+
+    // Falscher Code wird abgelehnt
+    const fremd = client(port, { type: 'hello', role: 'player' });
+    await fremd.open();
+    fremd.send({ type: 'code', code: code === '0000' ? '1111' : '0000' });
+    await fremd.until(() => fremd.msgs.some((m) => m.type === 'error' && m.code === 'badCode'));
+    fremd.close();
 
     // 30 Tablets treten bei
     const players = [];
     for (let i = 0; i < N; i++) {
-      const p = client(port, () => ({ type: 'hello', role: 'player', playerId: p.playerId }));
+      const p = client(port, () => ({ type: 'hello', role: 'player', playerId: p.playerId, code }));
       await p.open();
-      p.send({ type: 'join', name: 'Kind' + i, teamId: i % 2 ? orange.id : gelb.id });
+      p.send({ type: 'join', name: 'Kind' + i, team: i % 2, code });
       players.push(p);
     }
     await Promise.all(players.map((p) => p.until(() => p.playerId)));
-    await host.until(() => host.state.players.filter((x) => x.connected).length === N);
+    await host.until(() => host.state.players.filter((x) => x.online).length === N);
 
     act('start');
-    act('open', { cat: 0, q: 0 });
+    act('pick', { cat: 0, q: 0 });
     await host.until(() => host.state.phase === 'question');
-    const qid = host.state.current.id;
-    const correct = host.state.current.answer;
+    const cur = host.state.current;
+    const qid = cur.id, correct = cur.answer;
+    const voters = players.filter((p) => !cur.front.includes(p.playerId));
 
-    // Alle stimmen ab
-    players.forEach((p, i) => p.send({ type: 'vote', answer: i % 3 === 0 ? correct : (correct + 1) % 4, questionId: qid }));
-    await host.until(() => host.state.current.votedCount === N);
+    // Alle (außer vorn) stimmen ab
+    voters.forEach((p, i) => p.send({ type: 'vote', answer: i % 3 === 0 ? correct : (correct + 1) % 4, questionId: qid }));
+    await host.until(() => Object.keys(host.state.current.votes).length === voters.length);
 
     // Alle Verbindungen brechen gleichzeitig weg …
     players.forEach((p) => p.close());
-    await host.until(() => host.state.players.every((x) => !x.connected));
+    await host.until(() => host.state.players.every((x) => !x.online));
     // … und kommen zurück: Stimmen sind noch da
     await Promise.all(players.map((p) => p.open()));
-    await host.until(() => host.state.players.filter((x) => x.connected).length === N);
-    assert.strictEqual(host.state.current.votedCount, N);
-    const p0 = players[0];
-    await p0.until(() => p0.state && p0.state.current && p0.state.current.myVote === correct);
+    await host.until(() => host.state.players.filter((x) => x.online).length === N);
+    assert.strictEqual(Object.keys(host.state.current.votes).length, voters.length);
+    const p0 = voters[0];
+    await p0.until(() => p0.state && p0.state.question && p0.state.question.pick === correct);
 
     // Verspätete Stimme für eine alte Frage wird verworfen
     p0.send({ type: 'vote', answer: (correct + 1) % 4, questionId: qid - 1 });
@@ -102,17 +108,22 @@ test('30 Tablets: Abbruch, Neuverbinden, Rückgängig, Neustart', async () => {
     assert.strictEqual(host.state.current.votes[p0.playerId], correct);
 
     // Auflösen, dann Rückgängig: Punkte sind wieder weg, Frage wieder offen
-    act('resolve', { frontCorrect: true });
-    await host.until(() => host.state.phase === 'reveal');
+    const resolve = async () => {
+      act('stopTimer');
+      act('frontAnswer', { answer: correct });
+      act('advance'); // vorn auflösen
+      act('advance'); // Teamwertung
+      await host.until(() => host.state.current && host.state.current.step === 'vote');
+    };
+    await resolve();
     assert.ok(host.state.teams.some((t) => t.score > 0));
-    act('undo');
-    await host.until(() => host.state.phase === 'question');
+    for (let i = 0; i < 4; i++) act('undo');
+    await host.until(() => host.state.current && host.state.current.step === 'open');
     assert.ok(host.state.teams.every((t) => t.score === 0));
     assert.strictEqual(host.state.players.length, N);
 
     // Server neu starten: Spielstand und Stimmen überleben
-    act('resolve', { frontCorrect: true });
-    await host.until(() => host.state.phase === 'reveal');
+    await resolve();
     const scores = host.state.teams.map((t) => t.score);
     await new Promise((r) => setTimeout(r, 500)); // Speichern abwarten
     players.forEach((p) => p.close());
@@ -123,8 +134,9 @@ test('30 Tablets: Abbruch, Neuverbinden, Rückgängig, Neustart', async () => {
     await host2.open();
     await host2.until(() => host2.state);
     assert.deepStrictEqual(host2.state.teams.map((t) => t.score), scores);
-    assert.strictEqual(host2.state.phase, 'reveal');
-    assert.strictEqual(Object.keys(host2.state.current.votes).length, N);
+    assert.strictEqual(host2.state.current.step, 'vote');
+    assert.strictEqual(Object.keys(host2.state.current.votes).length, voters.length);
+    assert.strictEqual(host2.state.code, code);
     assert.ok(!fs.existsSync(path.join(dataDir, 'state.json.tmp')));
     host2.close();
   } finally {
