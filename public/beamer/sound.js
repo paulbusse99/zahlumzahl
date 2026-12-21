@@ -100,10 +100,17 @@
       show: (k, t) => { [196, 247, 294].forEach((f) => { k.brass(f, t, 0.28, 0.09); k.brass(f, t + 0.34, 0.8, 0.09); }); },
       glocken: (k, t) => { [0, 0.55].forEach((x) => { k.bell(G5 / 2, t + x, 0.2, 1.8); k.bell(C5 / 2, t + x + 0.02, 0.14, 1.8); }); }
     },
-    // Antwort von vorn eingeloggt
+    // Antwort von vorn eingeloggt: kurz und neutral, verrät nichts über richtig/falsch
     einloggen: {
-      show: (k, t) => { k.kick(t, 0.4); k.noise(t, 0.05, { f: 1800, vol: 0.18 }); k.brass(G5 / 4, t + 0.07, 0.3, 0.12); k.brass(D5 / 2, t + 0.07, 0.3, 0.08); },
-      glocken: (k, t) => { k.bell(G5, t, 0.13, 0.5); k.bell(D5 * 2, t + 0.1, 0.12, 0.8); }
+      // Riegel rastet ein: Klick, dann tieferes Klack
+      riegel: (k, t) => {
+        k.noise(t, 0.03, { f: 3200, q: 2, vol: 0.3, attack: 0.002 });
+        k.noise(t + 0.09, 0.05, { f: 1400, q: 1.5, vol: 0.45, attack: 0.002 }); k.tone(190, t + 0.09, 0.12, { to: 90, vol: 0.35, attack: 0.003 });
+      },
+      // zwei kurze, helle Töne nach oben
+      doppelton: (k, t) => { k.tone(G5, t, 0.09, { type: 'triangle', vol: 0.2 }); k.tone(C6, t + 0.085, 0.2, { type: 'triangle', vol: 0.2 }); },
+      // ein voller, runder Tastendruck
+      taste: (k, t) => { k.tone(C5, t, 0.22, { type: 'triangle', vol: 0.24, attack: 0.004 }); k.tone(C5 / 2, t, 0.26, { vol: 0.22, attack: 0.004 }); k.noise(t, 0.02, { f: 2500, vol: 0.12, attack: 0.002 }); }
     },
     richtig: {
       show: (k, t) => {
@@ -113,10 +120,10 @@
       },
       glocken: (k, t) => { [G5, C6, E6, G6].forEach((f, i) => k.bell(f, t + i * 0.1, 0.13, 1)); [C6, E6, G6].forEach((f) => k.bell(f, t + 0.45, 0.09, 1.6)); }
     },
-    // bewusst freundlich, kein Hupen
+    // sehr kurz und beiläufig, damit es niemanden bloßstellt
     falsch: {
-      show: (k, t) => { k.brass(233, t, 0.24, 0.1); k.brass(220, t + 0.26, 0.24, 0.1); [208, 165].forEach((f) => k.brass(f, t + 0.52, 0.75, 0.09)); },
-      glocken: (k, t) => { k.bell(F5, t, 0.13, 0.8); k.bell(D5, t + 0.2, 0.13, 0.8); k.bell(A5 / 2, t + 0.4, 0.15, 1.4); }
+      show: (k, t) => { k.tone(247, t, 0.13, { type: 'triangle', vol: 0.26 }); k.tone(185, t + 0.12, 0.22, { type: 'triangle', vol: 0.26 }); },
+      glocken: (k, t) => { k.bell(E5, t, 0.12, 0.25); k.bell(C5, t + 0.12, 0.13, 0.45); }
     },
     // Balken steigen 4 s, Sprung 0,5 s, dann stehen Prozente und Punkte
     abstimmung: {
