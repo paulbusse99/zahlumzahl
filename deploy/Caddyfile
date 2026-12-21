@@ -1,4 +1,4 @@
-# Block für /srv/caddy/Caddyfile (Subdomain anpassen). Caddy holt das Zertifikat selbst,
+# Block für /srv/caddy/Caddyfile. Caddy holt das Zertifikat selbst,
 # WebSockets (/ws) laufen ohne Extra-Konfiguration.
 quiz.lehr-planer.de {
 	encode zstd gzip

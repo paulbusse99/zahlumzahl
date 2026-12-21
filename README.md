@@ -79,6 +79,8 @@ Neues Spiel von vorn: in der Spielleitung den Fragensatz neu laden (Teams bleibe
 
 ## Deploy auf dem netcup-VPS (Docker + Caddy)
 
+Adresse: **https://quiz.lehr-planer.de** (Tablets: `/play`, Spielleitung: `/host`).
+
 Gleiches Muster wie beim Lehrplaner (siehe dort `docs/deployment.md`): Die App läuft als Container im Docker-Netz `web`, veröffentlicht keinen Port, und Caddy unter `/srv/caddy` übernimmt TLS.
 
 ```text
@@ -90,7 +92,7 @@ Gleiches Muster wie beim Lehrplaner (siehe dort `docs/deployment.md`): Die App l
 
 ### Einmalig einrichten
 
-1. DNS: A-Eintrag (und AAAA) für die Subdomain auf `152.53.248.192`. Mit `dig +short <subdomain>` prüfen, bevor Caddy neu lädt (Let's-Encrypt-Sperre bei Fehlversuchen).
+1. DNS: A-Eintrag (und AAAA) für `quiz.lehr-planer.de` auf `152.53.248.192`. Mit `dig +short quiz.lehr-planer.de` prüfen, bevor Caddy neu lädt (Let's-Encrypt-Sperre bei Fehlversuchen).
 2. Deploy-Key wie beim Lehrplaner (Lesezugriff genügt):
    ```bash
    ssh-keygen -t ed25519 -C "deploy-zahlumzahl" -f ~/.ssh/deploy_zahlumzahl -N ""
@@ -105,7 +107,7 @@ Gleiches Muster wie beim Lehrplaner (siehe dort `docs/deployment.md`): Die App l
    echo "HOST_PIN=bitte-aendern" > .env && chmod 600 .env
    docker compose up -d --build
    ```
-4. Den Block aus `deploy/Caddyfile` (Subdomain anpassen) in `/srv/caddy/Caddyfile` einfügen, dann:
+4. Den Block aus `deploy/Caddyfile` in `/srv/caddy/Caddyfile` einfügen, dann:
    ```bash
    cd /srv/caddy && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
    ```
