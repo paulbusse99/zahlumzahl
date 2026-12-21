@@ -9,7 +9,8 @@ input, select { font: inherit; padding: .4em; }
 .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: .5rem 0; }
 .box { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin: .5rem 0; }
 #conn { position: fixed; top: .4rem; right: .6rem; font-size: .8rem; }
-#conn.ok { color: #3E8E29; } #conn.bad { color: #C0392B; }
+#conn.ok { color: #3E8E29; }
+#conn.bad { color: #fff; background: #C0392B; padding: .3rem .7rem; border-radius: .5rem; font-weight: 700; z-index: 100; }
 .board { display: grid; gap: .4rem; }
 .board .cat { font-weight: bold; text-align: center; padding: .5em; background: #ddd; border-radius: 6px; }
 .board .cell { font-size: 1.6rem; font-weight: bold; padding: 1em 0; }

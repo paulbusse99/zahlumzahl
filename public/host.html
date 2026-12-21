@@ -3,6 +3,7 @@
 <title>Zahl um Zahl – Spielleitung</title><link rel="stylesheet" href="style.css"></head>
 <body>
 <span id="conn"></span>
+<button id="undo" style="position: fixed; top: .3rem; left: .5rem; z-index: 50" disabled title="Letzte Aktion zurücknehmen">↶ Rückgängig</button>
 <h1>Spielleitung <small class="muted" id="title"></small></h1>
 <div class="row muted">Teilnehmer: <b id="joinUrl"></b> · <a href="board" target="_blank">Beamer-Ansicht öffnen</a></div>
 <div id="err" class="box hidden" style="border-color:#C0392B"></div>
@@ -64,13 +65,14 @@ let state = null, showSetup = false;
 document.getElementById('joinUrl').textContent = location.origin + '/play';
 const $ = (id) => document.getElementById(id);
 const host = (action, data) => conn.send({ type: 'host', action, data });
+document.getElementById('undo').onclick = () => host('undo');
 
 const conn = connect(() => ({ type: 'hello', role: 'host', pin }), (msg) => {
   if (msg.type === 'error') {
     if (msg.fatal) { pin = prompt('PIN der Spielleitung:') || ''; sessionStorage.setItem('hostPin', pin); location.reload(); return; }
     $('err').textContent = msg.message; $('err').classList.remove('hidden'); setTimeout(() => $('err').classList.add('hidden'), 4000);
   }
-  if (msg.type === 'state') { state = msg.state; render(msg.sets); }
+  if (msg.type === 'state') { state = msg.state; $('undo').disabled = !msg.undo; render(msg.sets); }
 });
 
 function render(sets) {
