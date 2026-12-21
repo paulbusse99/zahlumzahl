@@ -35,17 +35,28 @@ try {
 } catch {
   game = G.createGame(loadSet(DEFAULT_SET), DEFAULT_SET);
 }
+// Speichern: erst in eine Zwischendatei, dann umbenennen. So liegt nie eine halb geschriebene Datei vor.
 let saveTimer = null;
 function save() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.writeFile(STATE_FILE, JSON.stringify(game), () => {});
-  }, 300);
+  saveTimer = setTimeout(saveNow, 300);
+}
+
+// Rückgängig: vor jeder Aktion der Spielleitung wird der Stand gemerkt (nur im Speicher).
+// Spieler und ihr Verbindungsstatus bleiben beim Zurücknehmen erhalten.
+const UNDO_MAX = 30;
+const undoStack = [];
+function undoAvailable() { return undoStack.length; }
+function undo() {
+  const snap = undoStack.pop();
+  if (!snap) throw new Error('Nichts zum Rückgängigmachen');
+  const restored = JSON.parse(snap);
+  restored.players = game.players;
+  game = restored;
 }
 
 // ---------- HTTP (statische Dateien) ----------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const PUBLIC = path.join(__dirname, 'public');
 
 const server = http.createServer((req, res) => {
@@ -89,7 +100,7 @@ function scheduleTimer() {
 function broadcast() {
   scheduleTimer();
   for (const ws of wss.clients) {
-    if (ws.role === 'host') send(ws, 'state', { state: G.publicView(game, { forHost: true }), sets: listSets() });
+    if (ws.role === 'host') send(ws, 'state', { state: G.publicView(game, { forHost: true }), sets: listSets(), undo: undoAvailable() });
     else if (ws.role === 'board') send(ws, 'state', { state: G.publicView(game) });
     else if (ws.role === 'player') send(ws, 'state', { state: G.publicView(game, { playerId: ws.playerId }), me: game.players[ws.playerId] || null });
     else send(ws, 'state', { state: G.publicView(game) });
@@ -162,14 +173,17 @@ wss.on('connection', (ws) => {
           return broadcast();
         }
         case 'vote': {
-          G.vote(game, ws.playerId, msg.answer);
+          G.vote(game, ws.playerId, msg.answer, msg.questionId);
           return broadcast();
         }
         case 'host': {
           if (ws.role !== 'host') throw new Error('Nur für die Spielleitung');
+          if (msg.action === 'undo') { undo(); return broadcast(); }
           const fn = hostActions[msg.action];
           if (!fn) throw new Error('Unbekannte Aktion');
+          const before = JSON.stringify(game);
           fn(msg.data || {});
+          if (JSON.stringify(game) !== before) { undoStack.push(before); if (undoStack.length > UNDO_MAX) undoStack.shift(); }
           return broadcast();
         }
       }
@@ -184,6 +198,16 @@ wss.on('connection', (ws) => {
     }
   });
 });
+
+// Beim Herunterfahren (z. B. docker stop) den Stand sofort sichern.
+function saveNow() {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(STATE_FILE + '.tmp', JSON.stringify(game));
+    fs.renameSync(STATE_FILE + '.tmp', STATE_FILE);
+  } catch (e) { console.error('Speichern fehlgeschlagen:', e.message); }
+}
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { clearTimeout(saveTimer); saveNow(); process.exit(0); });
 
 server.listen(PORT, () => {
   console.log(`Zahl um Zahl läuft auf http://localhost:${PORT}`);

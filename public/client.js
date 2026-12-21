@@ -1,20 +1,40 @@
 // Gemeinsame Hilfsfunktionen: WebSocket mit automatischem Neuverbinden.
-function connect(hello, onMessage) {
-  let ws;
-  let api = { send: (m) => ws && ws.readyState === 1 && ws.send(JSON.stringify(m)) };
+// Neuverbinden mit wachsender Pause und Zufallsanteil, damit nach einem WLAN-Aussetzer
+// nicht alle Tablets in derselben Sekunde anklopfen.
+function connect(hello, onMessage, { onOpen } = {}) {
+  let ws, tries = 0, timer = null;
+  const api = {
+    send: (m) => { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(m)); return true; } return false; },
+    get connected() { return !!ws && ws.readyState === 1; },
+  };
   function open() {
+    clearTimeout(timer);
+    if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     ws = new WebSocket(`${proto}://${location.host}/ws`);
-    ws.onopen = () => { setStatus(true); api.send(typeof hello === 'function' ? hello() : hello); };
+    ws.onopen = () => { tries = 0; setStatus(true); api.send(typeof hello === 'function' ? hello() : hello); if (onOpen) onOpen(); };
     ws.onmessage = (e) => onMessage(JSON.parse(e.data));
-    ws.onclose = () => { setStatus(false); setTimeout(open, 1500); };
+    ws.onclose = () => {
+      setStatus(false);
+      const base = Math.min(10000, 500 * 2 ** tries++);
+      timer = setTimeout(open, base * (0.5 + Math.random()));
+    };
   }
+  // Tablet wacht auf oder WLAN ist zurück: sofort neu verbinden statt auf den Timer zu warten.
+  const wake = () => { if (!api.connected) { tries = 0; open(); } };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  window.addEventListener('online', wake);
   open();
   return api;
 }
+// Verbindungsanzeige: erst nach 2 s ohne Verbindung einblenden, damit kurze Aussetzer nicht flackern.
+let _statusTimer = null;
 function setStatus(ok) {
   const el = document.getElementById('conn');
-  if (el) { el.textContent = ok ? 'verbunden' : 'getrennt …'; el.className = ok ? 'ok' : 'bad'; }
+  if (!el) return;
+  clearTimeout(_statusTimer);
+  if (ok) { el.textContent = 'verbunden'; el.className = 'ok'; return; }
+  _statusTimer = setTimeout(() => { el.textContent = 'Verbindung wird wiederhergestellt …'; el.className = 'bad'; }, 2000);
 }
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

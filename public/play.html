@@ -31,11 +31,28 @@
 const $ = (id) => document.getElementById(id);
 let playerId = localStorage.getItem('zuzPlayerId');
 let me = null, state = null, editing = false;
+// Stimme, die noch nicht bestätigt ist (z. B. abgeschickt, während das WLAN weg war).
+// Sie wird beim Wiederverbinden nachgeschickt, solange dieselbe Frage noch offen ist.
+let pending = JSON.parse(localStorage.getItem('zuzPendingVote') || 'null');
+function setPending(v) { pending = v; if (v) localStorage.setItem('zuzPendingVote', JSON.stringify(v)); else localStorage.removeItem('zuzPendingVote'); }
+function sendVote(answer) {
+  const q = state && state.current;
+  if (!q) return;
+  setPending({ questionId: q.id, answer });
+  conn.send({ type: 'vote', answer, questionId: q.id });
+}
+function syncPending() {
+  if (!pending || !state) return;
+  const q = state.current;
+  if (!q || q.id !== pending.questionId || !q.votingOpen) return setPending(null);
+  if (String(q.myVote) === String(pending.answer).replace(',', '.')) return setPending(null);
+  conn.send({ type: 'vote', answer: pending.answer, questionId: pending.questionId });
+}
 
 const conn = connect(() => ({ type: 'hello', role: 'player', playerId }), (msg) => {
   if (msg.type === 'joined') { playerId = msg.playerId; localStorage.setItem('zuzPlayerId', playerId); editing = false; }
-  if (msg.type === 'error') $('loginErr').textContent = msg.message;
-  if (msg.type === 'state') { state = msg.state; me = msg.me; render(); }
+  if (msg.type === 'error') { $('loginErr').textContent = msg.message; if (/vorbei|nicht möglich/.test(msg.message)) setPending(null); }
+  if (msg.type === 'state') { state = msg.state; me = msg.me; render(); syncPending(); }
 });
 
 function render() {
@@ -70,7 +87,7 @@ function render() {
     $('qOpts').innerHTML = est ? '' : q.options.map((o, i) => `<button data-i="${i}" ${dis} class="${q.myVote === i ? 'chosen' : ''}">${LETTERS[i]}: ${esc(o)}</button>`).join('');
     $('sendNum').disabled = !q.votingOpen;
     runCountdown($('countdown'), q);
-    $('qOpts').querySelectorAll('button').forEach((b) => (b.onclick = () => conn.send({ type: 'vote', answer: +b.dataset.i })));
+    $('qOpts').querySelectorAll('button').forEach((b) => (b.onclick = () => sendVote(+b.dataset.i)));
     $('voted').textContent = q.myVote !== undefined ? `Abgegeben: ${est ? fmtNum(q.myVote) : LETTERS[q.myVote]} ${q.votingOpen ? ' (du kannst noch ändern)' : ''}` : '';
   }
   if (s.phase === 'reveal') {
@@ -84,6 +101,6 @@ function show(id) { ['wait', 'front', 'ask', 'result'].forEach((x) => $(x).class
 
 $('join').onclick = () => conn.send({ type: 'join', playerId, name: $('name').value, teamId: $('team').value });
 $('change').onclick = (e) => { e.preventDefault(); editing = true; render(); };
-$('sendNum').onclick = () => conn.send({ type: 'vote', answer: $('num').value });
+$('sendNum').onclick = () => sendVote($('num').value);
 </script>
 </body></html>

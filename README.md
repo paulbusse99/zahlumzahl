@@ -13,6 +13,7 @@ Live-Quiz mit Spielbrett (Kategorien × 100–500 Punkte) für den Unterricht. D
 | `/board` | Beamer | Brett, Frage, Auflösung, Punktestand (ohne Bedienelemente) |
 | `/play` | Tablets | Login mit Name + Team, abstimmen |
 | `/offline` | Plan B | Läuft komplett im Browser, Punkte von Hand (ABCD-Karten), kein Tablet nötig |
+| `/beamer` | Neues Beamer-Design (in Arbeit) | Zurzeit nur Demo-Ablauf ohne Spiellogik: Pfeiltasten ← →, R zeichnet neu wie nach einem Verbindungsabbruch, H blendet die Steuerleiste aus |
 
 Spielleitung und Beamer können auch dasselbe Gerät sein: `/host` am Laptop, `/board` als zweites Fenster auf dem Beamer.
 
