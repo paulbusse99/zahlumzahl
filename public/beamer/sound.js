@@ -89,16 +89,16 @@
     },
     // bewusst sehr kurz und beiläufig, damit es niemanden bloßstellt
     falsch: (k, t) => { k.tone(247, t, 0.13, { type: 'triangle', vol: 0.26 }); k.tone(185, t + 0.12, 0.22, { type: 'triangle', vol: 0.26 }); },
-    // Trommelwirbel bis zur Auflösung nach `hit` Sekunden; Akkord nur, wenn ein Team Punkte bekommt
-    abstimmung: (k, t, { hit = 0, win = true } = {}) => {
-      if (hit > 0.1) k.roll(t, hit - 0.1, 0.22);
+    // Trommelwirbel von `from` bis zur Auflösung nach `hit` Sekunden; Akkord nur, wenn ein Team Punkte bekommt
+    abstimmung: (k, t, { from = 0, hit = 0, win = true } = {}) => {
+      if (hit > from) k.roll(t + from, hit - from - 0.09, 0.22);
       if (win) [C4, E4, G4, C5].forEach((f) => k.brass(f, t + hit, 0.9, 0.09));
       k.kick(t + hit, 0.5); if (win) k.cymbal(t + hit, 1.5, 0.14);
     },
-    // Punkte zählen 3 s hoch, nach 3,3 s erscheint „Gewinner“
-    endstand: (k, t) => {
-      k.roll(t, 3.2, 0.22);
-      const s = t + 3.3, ch = (n, x, d) => n.forEach((f) => k.brass(f, s + x, d, 0.075));
+    // Punkte zählen hoch, nach `hit` Sekunden erscheint „Gewinner“
+    endstand: (k, t, { from = 0, hit = 3 } = {}) => {
+      k.roll(t + from, hit - from - 0.09, 0.22);
+      const s = t + hit, ch = (n, x, d) => n.forEach((f) => k.brass(f, s + x, d, 0.075));
       ch([G4, C5], 0, 0.13); ch([G4, C5], 0.16, 0.13); ch([G4, C5], 0.32, 0.13);
       ch([C4, G4, C5, E5], 0.48, 0.42); ch([D4, G4, D5], 0.94, 0.2);
       ch([C4, G4, C5, E5, G5], 1.18, 1.5);
@@ -132,7 +132,10 @@
         const g = ctx.createGain(); g.connect(master);
         running.add(g);
         setTimeout(() => { running.delete(g); g.disconnect(); }, 9000);
-        SOUNDS[name](kit(ctx, g, noiseBuf), ctx.currentTime + 0.02, opts);
+        // Auflösung um die Verzögerung der Lautsprecher vorziehen, damit sie mit dem Bild zusammenfällt
+        const lag = Math.min(0.3, ctx.outputLatency || ctx.baseLatency || 0);
+        const o = opts && opts.hit ? { ...opts, hit: opts.hit - lag } : opts;
+        SOUNDS[name](kit(ctx, g, noiseBuf), ctx.currentTime + 0.01, o);
       } catch { /* ohne Ton weiter */ }
     },
     /** Alles Laufende kurz ausblenden (Rückgängig, Seitenwechsel, stumm). */

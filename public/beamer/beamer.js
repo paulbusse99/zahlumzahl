@@ -397,8 +397,8 @@
       hide.forEach((n) => n.classList.add('hidden'));
       bars.forEach((b) => { b.style.height = '0px'; });
       const path = racePath(v.pct);
-      const t0 = performance.now(), DUR = 4000, JUMP = 500;
-      snd('abstimmung', { hit: (DUR + JUMP) / 1000, win: v.winner != null });
+      const t0 = performance.now(), DUR = 4000, JUMP = 350;
+      snd('abstimmung', { from: 0.15, hit: (DUR + 100) / 1000, win: v.winner != null });
       const step = (now) => {
         if (g !== this.gen) return;
         const t = now - t0;
@@ -412,7 +412,7 @@
         else hide.forEach((n) => { n.classList.remove('hidden'); n.classList.add('pop'); });
       };
       requestAnimationFrame(step);
-      this.scores(prev, s, el, DUR + JUMP + 400, g);
+      this.scores(prev, s, el, DUR + JUMP + 300, g);
     },
 
     animEstimate(prev, s, el, g) {
@@ -436,7 +436,7 @@
       const q = s.question;
       const avg = q.avg || [0, 0];
       const cards = el.querySelectorAll('[data-avg]');
-      snd('abstimmung', { hit: 2.7, win: q.vote.winner != null });
+      snd('abstimmung', { from: 0.1, hit: 2.4, win: q.vote.winner != null });
       const wins = [...cards].map((c) => [...c.classList].find((x) => x.startsWith('win-')));
       cards.forEach((c, i) => { if (wins[i]) c.classList.remove(wins[i]); });
       const awards = el.querySelectorAll('[data-award]');
@@ -445,13 +445,13 @@
         const n = el.querySelector(`[data-avgn="${i}"]`);
         if (avg[i] == null) return;
         n.textContent = '0';
-        count(n, 0, avg[i], 2400, () => g === this.gen, easeOutSlow);
+        count(n, 0, avg[i], 2400, () => g === this.gen, easeCount);
       });
-      this.later(2700, () => {
+      this.later(2400, () => {
         cards.forEach((c, i) => { if (wins[i]) c.classList.add(wins[i]); });
         awards.forEach((a) => { a.classList.remove('hidden'); a.classList.add('pop'); });
       }, g);
-      this.scores(prev, s, el, 3100, g);
+      this.scores(prev, s, el, 2800, g);
     },
 
     animEnd(el, g, delay) {
@@ -461,10 +461,10 @@
       this.cur.teams.forEach((t, i) => {
         const led = el.querySelector(`[data-end="${i}"]`);
         led.textContent = '0';
-        this.later(delay, () => count(led, 0, t.score, 3000, () => g === this.gen, easeOutSlow, pts), g);
+        this.later(delay, () => count(led, 0, t.score, 3000, () => g === this.gen, easeCount, pts), g);
       });
-      this.later(delay, () => snd('endstand'), g);
-      this.later(delay + 3300, () => cards.forEach((c, i) => {
+      this.later(delay, () => snd('endstand', { from: 0.1, hit: 3 }), g);
+      this.later(delay + 3000, () => cards.forEach((c, i) => {
         if (!state[i].win) return;
         c.classList.add('win');
         state[i].badge.classList.remove('hidden'); state[i].badge.classList.add('pop');
@@ -516,6 +516,7 @@
 
   // ---------- Zahlen und Kurven ----------
   const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+  const easeCount = (t) => 1 - Math.pow(1 - t, 1.4);   // zählt sichtbar bis zum Schluss, passend zum Trommelwirbel
   const easeOutSlow = (t) => 1 - Math.pow(1 - t, 4);
 
   function count(el, from, to, dur, alive, ease = easeOut, show = num) {
@@ -532,7 +533,7 @@
   /** Zufälliger, knapper Verlauf: beide Balken steigen gemeinsam, die Führung wechselt. */
   function racePath(final) {
     const top = Math.min(62, Math.max(40, (final[0] + final[1]) / 2 + 5));
-    const pts = [[0, 0], [0, 0]];
+    const pts = [[0], [0]];   // ein Startpunkt je Balken, sonst stehen sie anfangs still
     let lead = Math.random() < 0.5 ? 1 : -1;
     const N = 7;
     for (let k = 1; k <= N; k++) {
