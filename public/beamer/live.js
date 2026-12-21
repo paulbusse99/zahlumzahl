@@ -1,0 +1,35 @@
+/* Beamer mit echtem Spielstand. Touch an der Tafel: Feld wählen, Antwort von vorn einloggen,
+ * Schätzung eintippen. Alles andere steuert die Spielleitung. */
+(function () {
+  'use strict';
+  const PIN_KEY = 'zuzPin';
+  Beamer.mount(document.getElementById('stage'));
+  const toast = (t) => { const el = document.getElementById('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => { el.style.display = 'none'; }, 3000); };
+  let first = true;
+  const conn = connect(() => ({ type: 'hello', role: 'beamer', pin: localStorage.getItem(PIN_KEY) || '' }), (msg) => {
+    if (msg.type === 'state') {
+      const s = msg.state;
+      if (s.question) {
+        const old = Beamer.cur && Beamer.cur.question;
+        // Timerende aus der Restzeit vom Server (unabhängig von der Uhr des Geräts)
+        s.question.timerEnds = Date.now() + (s.question.remainingMs || 0);
+        if (old && old.id === s.question.id && Math.abs((old.timerEnds || 0) - s.question.timerEnds) < 1500) s.question.timerEnds = old.timerEnds;
+      }
+      Beamer.control = msg.control;
+      document.getElementById('lock').hidden = msg.control;
+      Beamer.show(s, { live: !first });
+      first = false;
+    } else if (msg.type === 'error') toast(msg.message);
+  }, { onOpen: () => { first = true; } });
+  const act = (action, data) => conn.send({ type: 'beamer', action, data });
+  Beamer.onPick = (cat, q) => act('pick', { cat, q });
+  Beamer.onFrontAnswer = (answer) => act('frontAnswer', { answer });
+  Beamer.onOpenInput = () => act('openInput');
+  Beamer.onSubmitEstimate = (answer) => act('frontAnswer', { answer });
+  document.getElementById('lock').onclick = () => {
+    const pin = prompt('PIN der Spielleitung:');
+    if (pin == null) return;
+    localStorage.setItem(PIN_KEY, pin);
+    location.reload();
+  };
+})();

@@ -105,7 +105,9 @@
 
   function qPanel(q, small) {
     if (q.image) return `<div class="panel q-panel img"><img src="${esc(q.image)}" alt=""><p>${fmt(q.text)}</p></div>`;
-    return `<div class="panel q-panel${small ? ' small' : ''}"><p>${fmt(q.text)}</p></div>`;
+    const len = String(q.text || '').length;
+    const lc = len > 110 ? ' xlong' : len > 60 ? ' long' : '';
+    return `<div class="panel q-panel${small ? ' small' : ''}${lc}"><p>${fmt(q.text)}</p></div>`;
   }
 
   // ---------- Seiten ----------
@@ -176,7 +178,11 @@
     else recap += `<div class="ans"><span class="letter l${q.answer}">${'ABCD'[q.answer]}</span><span>${fmt(q.options[q.answer])}</span><span class="stamp">Richtig</span></div>`;
     const award = (i) => (v.winner === i || v.winner === 'tie') ? `<span class="award" data-award="${i}" style="background:${TCOL[i]}">+${q.points}</span>` : '';
     let right;
-    if (est) {
+    if (v.classic) {
+      const card = (i) => `<div class="avg${v.winner === i || v.winner === 'tie' ? ' win-' + 'go'[i] : ''}" data-avg="${i}">${award(i)}` +
+        `<span class="tag ${TCLS[i]}">${esc(s.teams[i].name)}</span><span class="sub">${v.winner === i ? 'gewinnt' : v.winner === 'tie' ? 'gleichauf' : ''}</span></div>`;
+      right = `<div class="panel vote"><span class="label">Abstimmung mit Karten</span><div class="avgs">${card(0)}${card(1)}</div></div>`;
+    } else if (est) {
       const avg = q.avg || [0, 0];
       const card = (i) => `<div class="avg${v.winner === i || v.winner === 'tie' ? ' win-' + 'go'[i] : ''}" data-avg="${i}">${award(i)}` +
         `<span class="tag ${TCLS[i]}">${esc(s.teams[i].name)}</span><span class="n" data-avgn="${i}">${avg[i] == null ? '–' : num(avg[i])}</span>` +
@@ -214,7 +220,7 @@
   // ---------- Beamer ----------
   const Beamer = {
     stage: null, cur: null, gen: 0, timers: [], input: '',
-    onSubmitEstimate: null,
+    onSubmitEstimate: null, onPick: null, onFrontAnswer: null, onOpenInput: null, control: true,
 
     mount(stage) {
       this.stage = stage;
@@ -226,7 +232,15 @@
       addEventListener('resize', fit); fit();
       stage.addEventListener('click', (e) => {
         const k = e.target.closest('[data-key]');
-        if (k) this.key(k.dataset.key);
+        if (k) return this.key(k.dataset.key);
+        const s = this.cur, q = s && s.question;
+        if (!s || !this.control) return;
+        const cell = e.target.closest('.cell:not(.played)');
+        if (cell && s.screen === 'board') return this.onPick && this.onPick(+cell.dataset.c, +cell.dataset.r);
+        if (!q || s.screen !== 'question') return;
+        const opt = e.target.closest('[data-opt]');
+        if (opt && q.type !== 'estimate' && (q.phase === 'open' || q.phase === 'locked')) return this.onFrontAnswer && this.onFrontAnswer(+opt.dataset.opt);
+        if (q.type === 'estimate' && (q.phase === 'open' || q.phase === 'locked') && e.target.closest('.q-panel, .field, .foot')) return this.onOpenInput && this.onOpenInput();
       });
       setInterval(() => this.tickTimer(), 250);
     },
@@ -313,8 +327,13 @@
       if (s.screen === 'end') return this.animEnd(el, g, afterWipe ? 300 : 0);
       if (s.screen !== 'question' || !same) return;
 
+      if (pq.phase === 'front' && q.phase === 'vote' && q.vote && q.vote.classic) {
+        const aw = el.querySelectorAll('[data-award]');
+        aw.forEach((a) => a.classList.add('pop'));
+        return this.scores(prev, s, el, 500, g);
+      }
       if (q.type !== 'estimate') {
-        if (pq.phase === 'open' && q.phase === 'locked') {
+        if ((pq.phase === 'open' || pq.phase === 'locked') && q.phase === 'locked' && pq.pick !== q.pick) {
           const o = el.querySelector(`[data-opt="${q.pick}"]`); if (o) o.classList.add('anim');
         }
         if (pq.phase === 'locked' && q.phase === 'front') {

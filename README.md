@@ -2,42 +2,32 @@
 
 Live-Quiz mit Spielbrett (Kategorien × 100–500 Punkte) für den Unterricht. Die Spielleitung steuert am Laptop/Beamer, die Schülerinnen und Schüler stimmen am Tablet ab. Die Fragen liegen als JSON-Datei vor und lassen sich schnell gegen ein anderes Thema tauschen.
 
-> Stand: technisches Grundgerüst. Das Design ist bewusst schlicht und folgt später.
-
 ## Ansichten
 
 | Adresse | Für wen | Zweck |
 |---|---|---|
-| `/` | alle | Startseite mit Links |
-| `/host` | Spielleitung | Teams anlegen, Feld öffnen, Personen vorn wählen, auflösen, Punkte korrigieren (mit PIN) |
-| `/board` | Beamer | Brett, Frage, Auflösung, Punktestand (ohne Bedienelemente) |
-| `/play` | Tablets | Login mit Name + Team, abstimmen |
-| `/offline` | Plan B | Läuft komplett im Browser, Punkte von Hand (ABCD-Karten), kein Tablet nötig |
-| `/beamer` | Neues Beamer-Design (in Arbeit) | Zurzeit nur Demo-Ablauf ohne Spiellogik: Pfeiltasten ← →, R zeichnet neu wie nach einem Verbindungsabbruch, H blendet die Steuerleiste aus |
-| `/tablet` | Neue Tablet-Ansicht (in Arbeit) | Zurzeit nur Demo-Ablauf ohne Spiellogik (Spielcode 4812): Weiter/Zurück unten oder ← →, H blendet die Steuerleiste aus. Hoch- und Querformat |
+| `/` | Tablets | Spielcode eingeben, Name + Team wählen, abstimmen |
+| `/host` | Spielleitung (Laptop) | Spielcode, Fragenset, Modus, Lobby, Leute vorn, Weiter-Schritte, Timer, Rückgängig, Bearbeiten, Endstand (mit PIN) |
+| `/beamer` | Beamer / interaktive Tafel | Lobby, Brett, Frage, Auflösung, Endstand mit Animationen. Per Touch: Feld wählen, Antwort von vorn einloggen, Schätzung eintippen (nur mit PIN) |
+| `/offline` | Plan B | Läuft komplett im Browser, Punkte von Hand, kein Server nötig |
+| `/beamer-demo`, `/tablet-demo` | Vorschau | Alle Seiten zum Durchklicken ohne Spiellogik (Pfeiltasten, H blendet die Steuerleiste aus) |
 
-Spielleitung und Beamer können auch dasselbe Gerät sein: `/host` am Laptop, `/board` als zweites Fenster auf dem Beamer.
+Die PIN wird im Browser gespeichert. Läuft `/host` im selben Browser wie `/beamer`, ist die Tafel-Steuerung sofort frei, sonst über „🔒 Tafel-Steuerung“ am Beamer.
 
 ## Spielablauf und Wertung
 
-1. Spielleitung legt Teams an (beliebig viele, ungleich groß). SuS loggen sich unter `/play` mit Name und Team ein.
-2. Das Team am Zug wählt ein Feld. Die Spielleitung klickt es an und hakt die 1 oder 2 Personen an, die nach vorn gehen (Anzahl unter „Personen vorn“ umschaltbar).
-3. Die Personen vorn schreiben ihre Lösung auf. Alle anderen SuS aller Teams stimmen gleichzeitig am Tablet ab.
-4. Die Spielleitung klickt „Vorn richtig“ oder „Vorn falsch“:
+1. Spielleitung wählt Fragenset und Modus und öffnet die Lobby. Die SuS geben am Tablet den Spielcode vom Beamer ein und wählen Name und Team (Team Gelb / Team Orange). Umschieben und Entfernen in der Lobby.
+2. Brett: Die App schlägt 1–2 Personen des Teams am Zug vor (wer am längsten nicht vorn war). Die Spielleitung bestätigt oder ändert. Das Team wählt an der Tafel ein Feld, die Frage öffnet sich sofort.
+3. Die Personen vorn sagen ihre Antwort erst nach dem Timer. Alle anderen stimmen bis dahin am Tablet ab. Die Zeit steht je Frage in der Fragendatei (`time`, sonst 45 s).
+4. Antwort von vorn an der Tafel antippen (Schätzung: Feld antippen und eintippen). Danach in der Spielleitung „Weiter“: Auflösen vorn → Teamwertung → Zurück zum Brett (Zug wechselt).
    - Vorn richtig: Feldpunkte für das Team am Zug.
-   - Abstimmung: Das Team mit dem höchsten Prozentsatz richtiger Stimmen bekommt die Feldpunkte zusätzlich. Bei Gleichstand bekommen alle Teams mit dem Höchstwert die Punkte. Bei 0 % bekommt niemand Punkte.
-   - Prozentbasis: Teammitglieder außer den Personen vorn, einstellbar (siehe unten).
-5. „Weiter“ gibt den Zug an das nächste Team.
+   - Abstimmung Auswahlfrage: Team mit dem höheren Anteil richtiger Stimmen bekommt die Feldpunkte zusätzlich, bei Gleichstand beide, bei 0 % niemand. Getrennte Tablets ohne Stimme zählen nicht, Nichtabstimmen zählt als falsch.
+   - Abstimmung Schätzfrage: Team, dessen Durchschnitt näher an der Lösung liegt. Wer nicht schätzt, zählt nicht.
+5. Modus **Klassisch** (ohne Tablets, auch mitten im Spiel umstellbar): Abstimmung mit Karten, die Spielleitung tippt nur, welches Team gewonnen hat.
+6. **Bearbeiten**: Antwort vorn und Abstimmungs-Sieger jeder Runde ändern, Feld freigeben, Punkte von Hand. Alles rechnet sich neu und geht sofort an Beamer und Tablets. Falsches Feld gewählt: „Falsches Feld: zurück zum Brett“.
+7. **Endstand** jederzeit über die Spielleitung, „Zurück zum Spiel“ bleibt möglich. „Neues Spiel“ setzt Punkte und Brett zurück, neuer Spielcode, Spieler bleiben.
 
-### Einstellungen in der Spielleitung
-
-| Einstellung | Standard | Wirkung |
-|---|---|---|
-| Getrennte Geräte ohne Stimme nicht mitzählen | an | Der Server prüft alle 15 s, ob jedes Tablet noch antwortet. Wer getrennt ist und keine Stimme abgegeben hat, fällt aus der Prozentbasis. Eine schon abgegebene Stimme zählt weiter. |
-| Nicht abgestimmt zählt als falsch | an | Aus: Es zählen nur abgegebene Stimmen. |
-| Timer fürs Abstimmen | 0 (aus) | Sekunden ab Öffnen der Frage. Danach nimmt die App keine Stimmen mehr an. „Abstimmung schließen“ und „Timer neu starten“ gehen auch von Hand. |
-
-Antwortformate: Single Choice (A–D) und Schätzfragen (offen, richtig bei ±10 %, in der Fragendatei einstellbar).
+Antwortformate: Single Choice (A–D) und Schätzfragen (offen; vorn richtig bei ±10 %, in der Fragendatei mit `tolerance` einstellbar). Optional je Frage: `time` (Sekunden) und `image` (Pfad zu einem Bild).
 
 ## Fragen austauschen
 
@@ -77,11 +67,11 @@ npm test                     # Tests der Spiellogik
 
 Umgebungsvariablen: `PORT` (3000), `HEARTBEAT_MS` (15000, Abstand der Verbindungsprüfung), `HOST_PIN` (PIN für Spielleitung und Fragendateien; leer = ungeschützt), `QUESTIONS` (Fragensatz beim ersten Start), `QUESTIONS_DIR`, `DATA_DIR` (Spielstand, wird nach jeder Änderung in `data/state.json` gespeichert und nach einem Neustart geladen).
 
-Neues Spiel von vorn: in der Spielleitung den Fragensatz neu laden (Teams bleiben) oder den Server stoppen und `data/state.json` löschen.
+Neues Spiel von vorn: in der Spielleitung unter „Endstand“ → „Neues Spiel“ oder das Fragenset neu laden (Spieler bleiben). Optional `PUBLIC_URL` (Adresse, die in der Lobby angezeigt wird).
 
 ## Deploy auf dem netcup-VPS (Docker + Caddy)
 
-Adresse: **https://quiz.lehr-planer.de** (Tablets: `/play`, Spielleitung: `/host`).
+Adresse: **https://quiz.lehr-planer.de** (Tablets: Startseite, Beamer: `/beamer`, Spielleitung: `/host`).
 
 Gleiches Muster wie beim Lehrplaner (siehe dort `docs/deployment.md`): Die App läuft als Container im Docker-Netz `web`, veröffentlicht keinen Port, und Caddy unter `/srv/caddy` übernimmt TLS.
 

@@ -29,12 +29,13 @@ function loadSet(name) {
 let game;
 try {
   game = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
+  if (game.v !== 2) throw new Error('alter Spielstand');
   for (const p of Object.values(game.players)) p.connected = false;
-  game.settings = { ...G.DEFAULT_SETTINGS, ...game.settings };
   console.log('Spielstand geladen aus', STATE_FILE);
 } catch {
   game = G.createGame(loadSet(DEFAULT_SET), DEFAULT_SET);
 }
+const PUBLIC_URL = process.env.PUBLIC_URL || '';
 // Speichern: erst in eine Zwischendatei, dann umbenennen. So liegt nie eine halb geschriebene Datei vor.
 let saveTimer = null;
 function save() {
@@ -72,7 +73,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': MIME['.json'] });
     return fs.createReadStream(path.join(QUESTIONS_DIR, name)).pipe(res);
   }
-  if (p === '/') p = '/index.html';
+  if (p === '/') p = '/tablet.html';
   if (!path.extname(p)) p += '.html';
   const file = path.join(PUBLIC, path.normalize(p));
   if (!file.startsWith(PUBLIC)) { res.writeHead(400); return res.end(); }
@@ -89,48 +90,69 @@ const wss = new WebSocketServer({ server, path: '/ws' });
 function send(ws, type, payload) {
   if (ws.readyState === 1) ws.send(JSON.stringify({ type, ...payload }));
 }
-// Timer: bei Ablauf einmal neu senden, damit alle Ansichten „Abstimmung beendet“ zeigen
+// Timer: bei Ablauf einmal neu senden, damit alle Ansichten „Zeit ist um“ zeigen
 let timerHandle = null;
 function scheduleTimer() {
   clearTimeout(timerHandle);
-  const d = game.current && game.current.deadline;
-  if (d && game.phase === 'question') timerHandle = setTimeout(broadcast, Math.max(0, d - Date.now()) + 50);
+  const c = game.current;
+  if (c && c.deadline && !c.closed && game.phase === 'question') timerHandle = setTimeout(broadcast, Math.max(0, c.deadline - Date.now()) + 50);
 }
 
+function stateFor(ws) {
+  if (ws.role === 'host') return { state: G.hostView(game), sets: listSets(), undo: undoAvailable() };
+  if (ws.role === 'beamer') return { state: G.beamerView(game, { url: PUBLIC_URL || ws.hostHeader }), control: !!ws.auth };
+  return { state: G.tabletView(game, ws.playerId, ws.code) };
+}
 function broadcast() {
   scheduleTimer();
-  for (const ws of wss.clients) {
-    if (ws.role === 'host') send(ws, 'state', { state: G.publicView(game, { forHost: true }), sets: listSets(), undo: undoAvailable() });
-    else if (ws.role === 'board') send(ws, 'state', { state: G.publicView(game) });
-    else if (ws.role === 'player') send(ws, 'state', { state: G.publicView(game, { playerId: ws.playerId }), me: game.players[ws.playerId] || null });
-    else send(ws, 'state', { state: G.publicView(game) });
-  }
+  for (const ws of wss.clients) if (ws.role) send(ws, 'state', stateFor(ws));
   save();
 }
 
+// Aktionen der Spielleitung (und der Tafel). Vor jeder Aktion wird der Stand für „Rückgängig“ gemerkt.
 const hostActions = {
-  addTeam: ({ name }) => G.addTeam(game, name),
-  removeTeam: ({ teamId }) => G.removeTeam(game, teamId),
-  renameTeam: ({ teamId, name }) => { const t = game.teams.find((x) => x.id === teamId); if (t) t.name = String(name).slice(0, 30); },
-  kickPlayer: ({ playerId }) => { delete game.players[playerId]; },
-  setFrontCount: ({ n }) => { game.frontCount = n === 2 ? 2 : 1; },
-  setActiveTeam: ({ teamId }) => { const i = game.teams.findIndex((t) => t.id === teamId); if (i >= 0) game.activeTeamIdx = i; },
-  start: () => { if (!game.teams.length) throw new Error('Erst Teams anlegen'); game.phase = 'board'; },
-  open: ({ cat, q }) => G.openQuestion(game, cat, q),
-  setFront: ({ ids }) => G.setFront(game, ids || []),
-  settings: (patch) => G.updateSettings(game, patch),
-  closeVoting: () => G.closeVoting(game),
-  restartTimer: () => G.startTimer(game),
-  cancel: () => { game.current = null; game.phase = 'board'; },
-  resolve: ({ frontCorrect }) => G.resolve(game, frontCorrect),
-  next: () => G.nextTurn(game),
-  adjust: ({ teamId, delta }) => G.adjustScore(game, teamId, delta),
-  loadSet: ({ name, keepTeams }) => {
+  mode: ({ mode }) => { game.mode = mode === 'classic' ? 'classic' : 'interactive'; },
+  newCode: () => { game.code = G.newCode(game.code); },
+  loadSet: ({ name }) => {
     const fresh = G.createGame(loadSet(name), name);
-    if (keepTeams) { fresh.teams = game.teams.map((t) => ({ ...t, score: 0 })); fresh.players = game.players; }
+    fresh.players = game.players; fresh.mode = game.mode; fresh.code = game.code;
+    for (const p of Object.values(fresh.players)) p.lastFront = -1;
     game = fresh;
   },
+  start: () => { game.phase = 'board'; },
+  kick: ({ playerId }) => { delete game.players[playerId]; },
+  moveTeam: ({ playerId }) => G.moveTeam(game, playerId),
+  balance: () => G.balanceTeams(game),
+  setActive: ({ team }) => { game.active = team === 1 ? 1 : 0; if (game.phase === 'board') game.pendingFront = null; },
+  frontCount: ({ n }) => { game.frontCount = n === 2 ? 2 : 1; },
+  setFront: ({ ids }) => G.setFront(game, ids),
+  pick: ({ cat, q }) => G.openQuestion(game, cat, q),
+  openInput: () => G.openInput(game),
+  frontAnswer: ({ answer }) => G.setFrontAnswer(game, answer),
+  addTime: ({ sec }) => G.addTime(game, Number(sec) || 15),
+  stopTimer: () => G.stopTimer(game),
+  classicWinner: ({ winner }) => G.setClassicWinner(game, winner),
+  advance: () => G.advance(game),
+  cancel: () => G.cancel(game),
+  editRound: ({ i, frontAnswer, winner }) => G.editRound(game, i, { frontAnswer, winner }),
+  deleteRound: ({ i }) => G.deleteRound(game, i),
+  adjust: ({ team, delta }) => G.adjustScore(game, team, delta),
+  setScore: ({ team, value }) => G.setScore(game, team, value),
+  end: () => { if (game.current) G.cancel(game); game.phase = 'end'; },
+  resume: () => { game.phase = game.categories.some((c) => c.questions.some((q) => !q.used)) ? 'board' : 'end'; if (game.phase === 'end') throw new Error('Alle Felder sind gespielt'); },
+  newGame: () => G.newGame(game),
 };
+// Was die Tafel (Beamer per Touch) darf
+const BEAMER_ACTIONS = new Set(['pick', 'openInput', 'frontAnswer']);
+
+function runAction(action, data) {
+  if (action === 'undo') return undo();
+  const fn = hostActions[action];
+  if (!fn) throw new Error('Unbekannte Aktion');
+  const before = JSON.stringify(game);
+  fn(data || {});
+  if (JSON.stringify(game) !== before) { undoStack.push(before); if (undoStack.length > UNDO_MAX) undoStack.shift(); }
+}
 
 // Verbindungsprüfung: alle 15 s ein Ping; wer nicht antwortet, gilt als getrennt.
 const HEARTBEAT_MS = Number(process.env.HEARTBEAT_MS) || 15000;
@@ -142,8 +164,11 @@ setInterval(() => {
   }
 }, HEARTBEAT_MS);
 
-wss.on('connection', (ws) => {
+const pinOk = (pin) => !HOST_PIN || pin === HOST_PIN;
+
+wss.on('connection', (ws, req) => {
   ws.isAlive = true;
+  ws.hostHeader = req.headers.host || '';
   ws.on('pong', () => { ws.isAlive = true; });
   ws.on('message', (raw) => {
     let msg;
@@ -152,12 +177,14 @@ wss.on('connection', (ws) => {
       switch (msg.type) {
         case 'hello': {
           if (msg.role === 'host') {
-            if (HOST_PIN && msg.pin !== HOST_PIN) return send(ws, 'error', { message: 'PIN falsch', fatal: true });
+            if (!pinOk(msg.pin)) return send(ws, 'error', { message: 'PIN falsch', fatal: true });
             ws.role = 'host';
-          } else if (msg.role === 'board') {
-            ws.role = 'board';
+          } else if (msg.role === 'beamer') {
+            ws.role = 'beamer';
+            ws.auth = pinOk(msg.pin);
           } else {
             ws.role = 'player';
+            ws.code = msg.code || '';
             if (msg.playerId && game.players[msg.playerId]) {
               ws.playerId = msg.playerId;
               game.players[msg.playerId].connected = true;
@@ -165,25 +192,33 @@ wss.on('connection', (ws) => {
           }
           return broadcast();
         }
+        case 'code': {
+          if (!G.checkCode(game, msg.code)) return send(ws, 'error', { message: 'Der Code stimmt nicht.', code: 'badCode' });
+          ws.code = String(msg.code);
+          send(ws, 'codeOk', { code: ws.code });
+          return send(ws, 'state', stateFor(ws));
+        }
         case 'join': {
-          const p = G.joinPlayer(game, { playerId: ws.playerId || msg.playerId, name: msg.name, teamId: msg.teamId });
+          const p = G.joinPlayer(game, { playerId: ws.playerId || msg.playerId, name: msg.name, team: msg.team, code: msg.code || ws.code });
           ws.role = 'player';
           ws.playerId = p.id;
-          send(ws, 'joined', { playerId: p.id });
+          ws.code = game.code;
+          send(ws, 'joined', { playerId: p.id, code: game.code });
           return broadcast();
         }
         case 'vote': {
           G.vote(game, ws.playerId, msg.answer, msg.questionId);
           return broadcast();
         }
+        case 'beamer': {
+          if (ws.role !== 'beamer' || !ws.auth) throw new Error('Steuern an der Tafel nur mit PIN');
+          if (!BEAMER_ACTIONS.has(msg.action)) throw new Error('Nicht erlaubt');
+          runAction(msg.action, msg.data);
+          return broadcast();
+        }
         case 'host': {
           if (ws.role !== 'host') throw new Error('Nur für die Spielleitung');
-          if (msg.action === 'undo') { undo(); return broadcast(); }
-          const fn = hostActions[msg.action];
-          if (!fn) throw new Error('Unbekannte Aktion');
-          const before = JSON.stringify(game);
-          fn(msg.data || {});
-          if (JSON.stringify(game) !== before) { undoStack.push(before); if (undoStack.length > UNDO_MAX) undoStack.shift(); }
+          runAction(msg.action, msg.data);
           return broadcast();
         }
       }
