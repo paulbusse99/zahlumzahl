@@ -79,7 +79,8 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(PUBLIC)) { res.writeHead(400); return res.end(); }
   fs.readFile(file, (err, buf) => {
     if (err) { res.writeHead(404); return res.end('Nicht gefunden'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+    // no-cache: Browser fragt jedes Mal nach, ob es neu ist; nach einem Update kommt so sicher der neue Stand
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(buf);
   });
 });
@@ -95,7 +96,8 @@ let timerHandle = null;
 function scheduleTimer() {
   clearTimeout(timerHandle);
   const c = game.current;
-  if (c && c.deadline && !c.closed && game.phase === 'question') timerHandle = setTimeout(broadcast, Math.max(0, c.deadline - Date.now()) + 50);
+  // Nur solange die Zeit noch läuft: sonst würde jeder Broadcast sofort den nächsten auslösen (Dauerschleife)
+  if (c && c.deadline && !c.closed && game.phase === 'question' && c.deadline > Date.now()) timerHandle = setTimeout(broadcast, c.deadline - Date.now() + 50);
 }
 
 function stateFor(ws) {
