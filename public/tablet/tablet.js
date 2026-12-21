@@ -28,6 +28,7 @@
     const t = s.teams[s.me.team];
     return `<div class="top"><img src="${LOGO}" alt="Zahl um Zahl"><span class="me t${s.me.team}">${esc(s.me.name)} <span>· ${esc(t.name)}</span></span></div>`;
   }
+  const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
   function led(v) { return `<span class="led">${esc(v)}</span>`; }
   function scores(s) {
     return `<div class="scores">${s.teams.map((t, i) => `<span class="score t${i}">${esc(t.name)} <span class="led" data-sc="${i}">${esc(t.score)}</span></span>`).join('')}</div>`;
@@ -56,7 +57,11 @@
     wait(s) {
       const w = s.wait || {};
       return top(s) + `<div class="card center"><h1>${esc(w.title || 'Du bist dabei!')}</h1><p>${esc(w.text || 'Gleich geht es los.').replace(/\n/g, '<br>')}</p>${dots}${w.scores ? scores(s) : ''}</div>` +
-        '<button type="button" class="link" id="edit">Name oder Team ändern</button>';
+        `<button type="button" class="gear${Tablet.gearOpen ? ' open' : ''}" id="gear" aria-label="Einstellungen" aria-expanded="${Tablet.gearOpen}">${GEAR}</button>` +
+        (Tablet.gearOpen ? `<div class="shade" id="gearShade"></div><div class="gearpop" role="dialog" aria-label="Einstellungen">` +
+          `<p class="who"><b>${esc(s.me.name)}</b> · ${esc(s.teams[s.me.team].name)}</p>` +
+          '<button type="button" class="go" id="edit">Name oder Team ändern</button>' +
+          '<button type="button" class="close" id="gearClose">Schließen</button></div>' : '');
     },
     vorn(s) {
       return top(s) + '<div class="card center"><h1>Du bist vorn dran!</h1><p>Geh nach vorn und schreib eure Antwort auf.<br>Dein Tablet macht solange Pause.</p></div>';
@@ -111,7 +116,7 @@
   }
 
   const Tablet = {
-    root: null, cur: null, on: {}, codeBuf: '', login: { name: '', team: null }, estBuf: '', editingEstimate: false,
+    root: null, cur: null, on: {}, codeBuf: '', login: { name: '', team: null }, estBuf: '', editingEstimate: false, gearOpen: false,
 
     mount(root) {
       this.root = root;
@@ -140,6 +145,7 @@
     render(prev, state, afterWipe) {
       const q = state.question, pq = prev && prev.question;
       if (!q || !pq || q.text !== pq.text) { this.estBuf = ''; this.editingEstimate = false; }
+      if (state.screen !== 'wait') this.gearOpen = false;
       if (state.codeError && !(prev && prev.codeError)) this.codeBuf = this.codeBuf.slice(0, 4);
       // Fokus und Eingabe erhalten, wenn nur der Zustand nachkommt
       const focusId = document.activeElement && document.activeElement.id;
@@ -187,6 +193,7 @@
     },
 
     click(e) {
+      if (e.target.id === 'gearShade') { this.gearOpen = false; this.redraw(); return; }
       const t = e.target.closest('button');
       if (!t || t.disabled) return;
       if (t.dataset.team != null) { this.login.team = Number(t.dataset.team); this.redraw(); return; }
@@ -194,7 +201,9 @@
       if (t.dataset.opt != null) { this.justPicked = Number(t.dataset.opt); this.on.vote && this.on.vote(this.justPicked); return; }
       if (t.id === 'estGo') { this.editingEstimate = false; this.on.estimate && this.on.estimate(Number(this.estBuf)); return; }
       if (t.id === 'estEdit') { this.editingEstimate = true; this.estBuf = String(this.cur.question.input || ''); this.redraw(); const el = document.getElementById('est'); if (el) el.focus(); return; }
-      if (t.id === 'edit') { this.on.edit && this.on.edit(); }
+      if (t.id === 'gear') { this.gearOpen = !this.gearOpen; this.redraw(); return; }
+      if (t.id === 'gearClose') { this.gearOpen = false; this.redraw(); return; }
+      if (t.id === 'edit') { this.gearOpen = false; this.on.edit && this.on.edit(); }
     },
 
     input(e) {
