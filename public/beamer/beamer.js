@@ -223,7 +223,7 @@
   // ---------- Beamer ----------
   const Beamer = {
     stage: null, cur: null, gen: 0, timers: [], input: '',
-    onSubmitEstimate: null, onPick: null, onFrontAnswer: null, onOpenInput: null, control: true,
+    onSubmitEstimate: null, onPick: null, onFrontAnswer: null, onOpenInput: null, onLocked: null, control: true,
 
     mount(stage) {
       this.stage = stage;
@@ -237,7 +237,12 @@
         const k = e.target.closest('[data-key]');
         if (k) return this.key(k.dataset.key);
         const s = this.cur, q = s && s.question;
-        if (!s || !this.control) return;
+        if (!s) return;
+        if (!this.control) {
+          const tap = e.target.closest('.cell:not(.played), [data-opt], .q-panel, .field');
+          if (tap && this.onLocked) this.onLocked();
+          return;
+        }
         const cell = e.target.closest('.cell:not(.played)');
         if (cell && s.screen === 'board') return this.onPick && this.onPick(+cell.dataset.c, +cell.dataset.r);
         if (!q || s.screen !== 'question') return;

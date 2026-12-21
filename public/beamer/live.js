@@ -27,6 +27,7 @@
   Beamer.onFrontAnswer = (answer) => act('frontAnswer', { answer });
   Beamer.onOpenInput = () => act('openInput');
   Beamer.onSubmitEstimate = (answer) => act('frontAnswer', { answer });
+  Beamer.onLocked = () => toast('Tafel-Steuerung gesperrt: unten links „🔒 Tafel-Steuerung“ antippen und die PIN eingeben.');
   document.getElementById('lock').onclick = () => {
     const pin = prompt('PIN der Spielleitung:');
     if (pin == null) return;
