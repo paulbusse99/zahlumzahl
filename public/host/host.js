@@ -36,7 +36,11 @@
     db.classList.toggle('on', drawer);
     document.getElementById('undo').disabled = !undoN;
     const focus = document.activeElement && document.activeElement.id;
+    // Eingaben (z. B. Schätzung vorn) über ein neues Zeichnen retten
+    const keep = {};
+    document.querySelectorAll('#main input[id]').forEach((i) => { if (i.value !== i.defaultValue) keep[i.id] = [i.value, i.selectionStart]; });
     document.getElementById('main').innerHTML = views[tab]();
+    for (const id in keep) { const el = document.getElementById(id); if (el) { el.value = keep[id][0]; if (id === focus && el.setSelectionRange) try { el.setSelectionRange(keep[id][1], keep[id][1]); } catch (e) {} } }
     const d = document.getElementById('drawer');
     d.hidden = !drawer;
     if (drawer) d.innerHTML = drawerHtml();
