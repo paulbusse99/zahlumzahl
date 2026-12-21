@@ -228,7 +228,10 @@
     mount(stage) {
       this.stage = stage;
       const fit = () => {
+        // Bühne füllt das ganze Fenster: Grundmaß 1280×720, die längere Seite wächst mit
         const k = Math.min(innerWidth / 1280, innerHeight / 720);
+        stage.style.width = Math.ceil(innerWidth / k) + 'px';
+        stage.style.height = Math.ceil(innerHeight / k) + 'px';
         stage.style.transform = `scale(${k})`;
         this.scale = k;
       };
