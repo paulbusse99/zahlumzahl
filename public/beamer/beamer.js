@@ -288,6 +288,7 @@
       const w = document.createElement('div');
       w.className = 'wipe'; w.innerHTML = '<i></i><i></i><i></i><i></i>';
       this.stage.appendChild(w);
+      snd('streifen');
       this.later(560, () => { this.swap(state); this.animate(prev, state, g, true); }, g);
       this.later(1300, () => w.remove(), g);
     },
