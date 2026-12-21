@@ -125,6 +125,7 @@ const hostActions = {
   },
   start: () => { game.phase = 'board'; },
   kick: ({ playerId }) => { delete game.players[playerId]; },
+  kickAll: () => { game.players = {}; game.code = G.newCode(game.code); if (game.phase === 'board') game.pendingFront = null; },
   moveTeam: ({ playerId }) => G.moveTeam(game, playerId),
   balance: () => G.balanceTeams(game),
   setActive: ({ team }) => { game.active = team === 1 ? 1 : 0; if (game.phase === 'board') game.pendingFront = null; },

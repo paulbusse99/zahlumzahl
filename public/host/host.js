@@ -100,6 +100,7 @@
       };
       return `<div class="row"><h2>Lobby</h2><span class="mute" style="font-size:16px">Spielcode <b style="color:var(--ink)">${S.code}</b> · ${S.players.length} angemeldet · ${on} online</span><span class="sp"></span>` +
         `<button class="btn" type="button" data-a="balance">Teams ausgleichen</button>` +
+        `<button class="btn" type="button" data-kickall${S.players.length ? '' : ' disabled'}>Alle entfernen …</button>` +
         (S.phase === 'lobby' ? `<button class="btn pri" type="button" data-a="start">Spiel starten ▶</button>` : '') + '</div>' +
         `<div class="cols">${col(0)}${col(1)}</div><span class="mute">⇄ schiebt ins andere Team, ✕ entfernt den Namen. Grau = Tablet gerade nicht verbunden.</span>`;
     },
@@ -216,7 +217,8 @@
       `<div class="card"><h3>Aktionen</h3>` +
       (ended ? (S.endShown ? '<div class="note" style="border-color:var(--ink);background:#F6F8F9">Der Endstand wird gerade gezeigt.</div>' : '<button class="btn pri big" type="button" data-a="showEnd">Weiter: Endstand aufdecken ▶</button><span class="mute">Der Beamer zeigt die Seite schon, Punkte und Gewinner kommen mit diesem Klick.</span>') : `<button class="btn pri big" type="button" data-a="end">Endstand auf dem Beamer zeigen ▶</button><span class="mute">Beamer und Tablets wechseln zum Endstand. Aufgedeckt wird mit dem nächsten Klick.</span>`) +
       `<button class="btn" type="button" data-a="resume"${ended ? '' : ' disabled'}>Zurück zum Spiel</button><span class="mute">Auch nach dem Endstand möglich, falls doch weitergespielt wird.</span>` +
-      `<div style="height:2px;background:var(--line)"></div><button class="btn" type="button" data-newgame>Neues Spiel starten …</button><span class="mute">Fragt noch einmal nach. Punkte und Brett werden zurückgesetzt, neuer Spielcode. Die Spieler bleiben angemeldet.</span></div></div>`;
+      `<div style="height:2px;background:var(--line)"></div><button class="btn" type="button" data-newgame>Neues Spiel starten …</button><span class="mute">Fragt noch einmal nach. Punkte und Brett werden zurückgesetzt, neuer Spielcode. Die Spieler bleiben angemeldet.</span>` +
+      `<button class="btn" type="button" data-kickall${S.players.length ? '' : ' disabled'}>Alle Spieler entfernen …</button><span class="mute">Wenn keine Runde mehr folgt: Alle Tablets fliegen raus, es gibt einen neuen Spielcode. Der Punktestand bleibt.</span></div></div>`;
   }
 
   // ---------- Bedienung ----------
@@ -268,6 +270,7 @@
     if (d.edel) { if (confirm('Runde löschen? Das Feld wird wieder frei, die Punkte fallen weg.')) { act('deleteRound', { i: Number(d.edel) }); editRow = null; } return; }
     if (d.adj) { const [t, v] = d.adj.split(':').map(Number); return act('adjust', { team: t, delta: v }); }
     if (d.set) { const v = prompt(`Neuer Punktestand für ${TEAMS[d.set]}:`, S.teams[d.set].score); if (v != null && v.trim() !== '') act('setScore', { team: Number(d.set), value: Number(v) }); return; }
+    if (d.kickall !== undefined) { if (confirm(`Alle ${S.players.length} Spieler entfernen? Die Tablets landen wieder beim Spielcode, es gibt einen neuen Code.`)) act('kickAll'); return; }
     if (d.newgame !== undefined) { if (confirm('Neues Spiel starten? Punkte und Brett werden zurückgesetzt, es gibt einen neuen Spielcode.')) { act('newGame'); tab = 'Lobby'; tabManual = false; } }
   });
 
