@@ -1,0 +1,19 @@
+{
+  "name": "zahlumzahl",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Live-Quiz mit Spielbrett für den Unterricht (Spielleitung, Beamer, Tablets)",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node scripts/check-questions.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
+}

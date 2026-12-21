@@ -1,0 +1,11 @@
+services:
+  zahlumzahl:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"   # nur lokal, nach außen über den Reverse Proxy
+    environment:
+      - HOST_PIN=${HOST_PIN:?HOST_PIN in .env setzen}
+    volumes:
+      - ./questions:/app/questions:ro   # Fragensätze ohne Neubau austauschen
+      - ./data:/app/data                # Spielstand überlebt Neustarts

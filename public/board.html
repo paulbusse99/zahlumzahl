@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zahl um Zahl – Beamer</title><link rel="stylesheet" href="style.css"></head>
+<body class="beamer">
+<span id="conn"></span>
+<div class="scores" id="scores"></div>
+
+<div id="lobby" class="box">
+  <h1 id="title"></h1>
+  <p>Mitspielen: <b id="joinUrl"></b></p>
+  <div id="teams"></div>
+</div>
+
+<div class="board hidden" id="board"></div>
+
+<div id="qBox" class="box hidden">
+  <div class="muted" id="qMeta"></div>
+  <div class="question" id="qText"></div>
+  <div class="options" id="qOpts"></div>
+  <p id="votes" class="muted"></p>
+  <div id="reveal" class="hidden">
+    <p><b>Lösung:</b> <span id="answer"></span></p>
+    <p id="awards"></p>
+  </div>
+</div>
+
+<div id="end" class="box hidden"><h1>Endstand</h1><div id="final"></div></div>
+
+<script src="client.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+$('joinUrl').textContent = location.origin + '/play';
+connect({ type: 'hello', role: 'board' }, (msg) => {
+  if (msg.type !== 'state') return;
+  const s = msg.state;
+  $('title').textContent = s.title;
+  renderScores($('scores'), s);
+  $('lobby').classList.toggle('hidden', s.phase !== 'lobby');
+  $('board').classList.toggle('hidden', s.phase !== 'board');
+  $('qBox').classList.toggle('hidden', !(s.phase === 'question' || s.phase === 'reveal'));
+  $('end').classList.toggle('hidden', s.phase !== 'end');
+  $('teams').innerHTML = s.teams.map((t) => `<p><b>${esc(t.name)}</b>: ${s.players.filter((p) => p.teamId === t.id).map((p) => esc(p.name)).join(', ')}</p>`).join('');
+  renderBoard($('board'), s, null);
+  const q = s.current;
+  if (q) {
+    const active = s.teams.find((t) => t.id === s.activeTeamId);
+    const front = q.frontIds.map((id) => (s.players.find((p) => p.id === id) || {}).name).filter(Boolean);
+    $('qMeta').textContent = `${q.category} · ${q.points} · ${active ? active.name : ''}${front.length ? ' · vorn: ' + front.join(', ') : ''}`;
+    $('qText').textContent = q.question;
+    $('qOpts').innerHTML = q.type === 'choice'
+      ? q.options.map((o, i) => `<button disabled class="${s.phase === 'reveal' && i === q.answer ? 'correct' : ''}">${LETTERS[i]}: ${esc(o)}</button>`).join('')
+      : `<p>Schätzfrage${q.unit ? ' (in ' + esc(q.unit) + ')' : ''}: richtig bei ±${Math.round(s.tolerance * 100)} %</p>`;
+    $('votes').textContent = `${q.votedCount} Stimmen abgegeben`;
+    $('reveal').classList.toggle('hidden', s.phase !== 'reveal');
+    if (s.phase === 'reveal') {
+      $('answer').textContent = answerText(q);
+      const name = (id) => (s.teams.find((t) => t.id === id) || {}).name;
+      const stats = (q.stats || []).map((st) => `${esc(name(st.teamId))}: ${st.percent} %`).join(' · ');
+      const aw = q.result.awards.map((a) => `+${a.points} ${esc(name(a.teamId))} (${a.reason})`).join(' · ');
+      $('awards').innerHTML = `${stats}<br>${aw || 'Keine Punkte'}`;
+    }
+  }
+  $('final').innerHTML = [...s.teams].sort((a, b) => b.score - a.score).map((t, i) => `<p>${i + 1}. ${esc(t.name)}: <b>${t.score}</b></p>`).join('');
+});
+</script>
+</body></html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zahl um Zahl – Offline</title><link rel="stylesheet" href="style.css"></head>
+<body class="beamer">
+<!-- Plan B ohne Tablets: läuft komplett im Browser, Punkte werden von Hand vergeben (ABCD-Karten).
+     Funktioniert auch als lokale Datei (Fragensatz dann per Dateiauswahl laden). Spielstand liegt im localStorage. -->
+<div class="scores" id="scores"></div>
+
+<div class="box" id="setup">
+  <h1>Zahl um Zahl – Offline</h1>
+  <div class="row">Fragensatz vom Server: <select id="setSel"></select><button id="loadRemote">Laden</button></div>
+  <div class="row">oder Datei: <input type="file" id="file" accept=".json"></div>
+  <p class="muted" id="setInfo"></p>
+  <h2>Teams</h2>
+  <div id="teamList"></div>
+  <div class="row"><input id="teamName" placeholder="Teamname"><button id="addTeam">Team hinzufügen</button></div>
+  <div class="row"><button class="primary" id="start">Spiel starten</button> <button id="reset">Alles zurücksetzen</button></div>
+</div>
+
+<div id="boardBox" class="hidden">
+  <div class="board" id="board"></div>
+  <div class="row"><button id="toSetup">Einstellungen</button></div>
+</div>
+
+<div class="box hidden" id="qBox">
+  <div class="muted" id="qMeta"></div>
+  <div class="question" id="qText"></div>
+  <div class="options" id="qOpts"></div>
+  <p id="answer" class="hidden"><b>Lösung:</b> <span id="answerText"></span></p>
+  <div class="row"><button id="showAnswer">Lösung zeigen</button></div>
+  <h3>Punkte vergeben</h3>
+  <div class="row" id="award"></div>
+  <div class="row"><button class="primary" id="done">Fertig (nächstes Team)</button><button id="back">Abbrechen</button></div>
+</div>
+
+<script src="client.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const KEY = 'zuzOffline';
+let st = JSON.parse(localStorage.getItem(KEY) || 'null') || { set: null, teams: [], active: 0, used: {}, phase: 'setup', cur: null, shown: false };
+const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+
+// Fragensätze vom Server anbieten, falls erreichbar
+fetch('questions/?pin=' + encodeURIComponent(sessionStorage.getItem('hostPin') || ''))
+  .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+  .then((list) => ($('setSel').innerHTML = list.map((f) => `<option>${esc(f)}</option>`).join('')))
+  .catch((e) => { $('setSel').innerHTML = `<option value="">${e === 403 ? 'PIN nötig' : 'Server nicht erreichbar'}</option>`; });
+
+$('loadRemote').onclick = async () => {
+  let pin = sessionStorage.getItem('hostPin') || '';
+  let r = await fetch('questions/' + encodeURIComponent($('setSel').value) + '?pin=' + encodeURIComponent(pin));
+  if (r.status === 403) { pin = prompt('PIN der Spielleitung:') || ''; sessionStorage.setItem('hostPin', pin); location.reload(); return; }
+  if (r.ok) useSet(await r.json());
+};
+$('file').onchange = async (e) => { const f = e.target.files[0]; if (f) useSet(JSON.parse(await f.text())); };
+function useSet(set) { st.set = set; st.used = {}; st.teams.forEach((t) => (t.score = 0)); save(); render(); }
+
+$('addTeam').onclick = () => { st.teams.push({ name: $('teamName').value.trim() || `Team ${st.teams.length + 1}`, score: 0 }); $('teamName').value = ''; save(); render(); };
+$('start').onclick = () => { if (!st.set || !st.teams.length) return alert('Erst Fragensatz laden und Teams anlegen.'); st.phase = 'board'; save(); render(); };
+$('reset').onclick = () => { if (confirm('Wirklich alles zurücksetzen?')) { localStorage.removeItem(KEY); location.reload(); } };
+$('toSetup').onclick = () => { st.phase = 'setup'; save(); render(); };
+$('showAnswer').onclick = () => { st.shown = true; save(); render(); };
+$('back').onclick = () => { st.phase = 'board'; st.cur = null; save(); render(); };
+$('done').onclick = () => { st.used[st.cur.c + '-' + st.cur.q] = true; st.cur = null; st.phase = 'board'; st.active = (st.active + 1) % st.teams.length; save(); render(); };
+
+function boardState() {
+  return {
+    activeTeamId: st.active,
+    teams: st.teams.map((t, i) => ({ id: i, name: t.name, score: t.score })),
+    board: st.set.categories.map((c, ci) => ({ name: c.name, questions: c.questions.map((q, qi) => ({ points: q.points, used: !!st.used[ci + '-' + qi] })) })),
+  };
+}
+
+function render() {
+  $('setup').classList.toggle('hidden', st.phase !== 'setup');
+  $('boardBox').classList.toggle('hidden', st.phase !== 'board');
+  $('qBox').classList.toggle('hidden', st.phase !== 'question');
+  $('setInfo').textContent = st.set ? `Geladen: ${st.set.title || 'ohne Titel'}` : 'Noch kein Fragensatz geladen.';
+  $('teamList').innerHTML = st.teams.map((t, i) => `<div class="row">${esc(t.name)} <button data-del="${i}">löschen</button></div>`).join('');
+  $('teamList').querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => { st.teams.splice(+b.dataset.del, 1); st.active = 0; save(); render(); }));
+  if (!st.set) return;
+  const bs = boardState();
+  renderScores($('scores'), bs);
+  renderBoard($('board'), bs, (c, q) => { st.cur = { c, q }; st.shown = false; st.phase = 'question'; save(); render(); });
+  if (st.phase === 'question') {
+    const cat = st.set.categories[st.cur.c], q = cat.questions[st.cur.q];
+    $('qMeta').textContent = `${cat.name} · ${q.points} · am Zug: ${st.teams[st.active].name}`;
+    $('qText').textContent = q.question;
+    $('qOpts').innerHTML = q.type === 'choice'
+      ? q.options.map((o, i) => `<button disabled class="${st.shown && i === q.answer ? 'correct' : ''}">${LETTERS[i]}: ${esc(o)}</button>`).join('')
+      : `<p>Schätzfrage${q.unit ? ' (in ' + esc(q.unit) + ')' : ''}: richtig bei ±${Math.round((st.set.tolerance ?? 0.1) * 100)} %</p>`;
+    $('answer').classList.toggle('hidden', !st.shown);
+    $('answerText').textContent = answerText(q);
+    $('award').innerHTML = st.teams.map((t, i) => `<span>${esc(t.name)} <button data-t="${i}" data-d="${q.points}">+${q.points}</button><button data-t="${i}" data-d="${-q.points}">−</button></span>`).join(' ');
+    $('award').querySelectorAll('button').forEach((b) => (b.onclick = () => { st.teams[+b.dataset.t].score += +b.dataset.d; save(); render(); }));
+  }
+}
+render();
+</script>
+</body></html>

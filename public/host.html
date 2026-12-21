@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zahl um Zahl – Spielleitung</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<span id="conn"></span>
+<h1>Spielleitung <small class="muted" id="title"></small></h1>
+<div class="row muted">Teilnehmer: <b id="joinUrl"></b> · <a href="board" target="_blank">Beamer-Ansicht öffnen</a></div>
+<div id="err" class="box hidden" style="border-color:#C0392B"></div>
+
+<div class="scores" id="scores"></div>
+
+<!-- Einstellungen / Lobby -->
+<div class="box" id="setup">
+  <h2>Teams</h2>
+  <div id="teamList"></div>
+  <div class="row"><input id="teamName" placeholder="Teamname"><button id="addTeam">Team hinzufügen</button></div>
+  <div class="row">Personen vorn: <button data-front="1">1</button><button data-front="2">2</button> <span id="frontInfo" class="muted"></span></div>
+  <div class="row">Fragensatz: <select id="setSel"></select><button id="loadSet">Laden (setzt Punkte zurück)</button></div>
+  <div class="row"><button class="primary" id="start">Spiel starten</button></div>
+</div>
+
+<!-- Brett -->
+<div class="box hidden" id="boardBox">
+  <div class="row">Am Zug: <select id="activeSel"></select> <span class="muted">Team wählt ein Feld, Spielleitung klickt es an.</span></div>
+  <div class="board" id="board"></div>
+  <div class="row"><button id="showSetup">Teams/Einstellungen</button></div>
+</div>
+
+<!-- Frage -->
+<div class="box hidden" id="qBox">
+  <div class="muted" id="qMeta"></div>
+  <div class="question" id="qText"></div>
+  <div class="options" id="qOpts"></div>
+  <p><b>Lösung:</b> <span id="qAnswer"></span></p>
+  <h3>Wer ist vorn? <span class="muted" id="frontHint"></span></h3>
+  <div class="row" id="frontPick"></div>
+  <h3>Abstimmung <span class="muted" id="voteCount"></span></h3>
+  <table id="statTable"></table>
+  <div class="row" id="qButtons">
+    <button class="primary" id="frontRight">Vorn richtig</button>
+    <button id="frontWrong">Vorn falsch</button>
+    <button id="cancel">Abbrechen (Feld bleibt offen)</button>
+  </div>
+  <div id="resultBox" class="hidden">
+    <p id="resultText"></p>
+    <button class="primary" id="next">Weiter (nächstes Team)</button>
+  </div>
+</div>
+
+<div class="box">
+  <h2>Punkte korrigieren</h2>
+  <div id="adjust"></div>
+</div>
+
+<script src="client.js"></script>
+<script>
+let pin = sessionStorage.getItem('hostPin') || '';
+let state = null, showSetup = false;
+document.getElementById('joinUrl').textContent = location.origin + '/play';
+const $ = (id) => document.getElementById(id);
+const host = (action, data) => conn.send({ type: 'host', action, data });
+
+const conn = connect(() => ({ type: 'hello', role: 'host', pin }), (msg) => {
+  if (msg.type === 'error') {
+    if (msg.fatal) { pin = prompt('PIN der Spielleitung:') || ''; sessionStorage.setItem('hostPin', pin); location.reload(); return; }
+    $('err').textContent = msg.message; $('err').classList.remove('hidden'); setTimeout(() => $('err').classList.add('hidden'), 4000);
+  }
+  if (msg.type === 'state') { state = msg.state; render(msg.sets); }
+});
+
+function render(sets) {
+  const s = state;
+  $('title').textContent = s.title;
+  renderScores($('scores'), s);
+  const inSetup = s.phase === 'lobby' || showSetup;
+  $('setup').classList.toggle('hidden', !inSetup);
+  $('boardBox').classList.toggle('hidden', inSetup || s.phase !== 'board');
+  $('qBox').classList.toggle('hidden', !(s.phase === 'question' || s.phase === 'reveal'));
+  $('start').textContent = s.phase === 'lobby' ? 'Spiel starten' : 'Zurück zum Spiel';
+
+  // Teams + Spieler
+  $('teamList').innerHTML = s.teams.map((t) => {
+    const ps = s.players.filter((p) => p.teamId === t.id);
+    return `<div class="row"><b>${esc(t.name)}</b> (${ps.length}): ${ps.map((p) => `<span class="${p.connected ? '' : 'muted'}">${esc(p.name)}</span> <a href="#" data-kick="${p.id}" title="entfernen">×</a>`).join(', ')}
+      <button data-del="${t.id}">Team löschen</button></div>`;
+  }).join('') || '<p class="muted">Noch keine Teams.</p>';
+  $('teamList').querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => confirm('Team löschen?') && host('removeTeam', { teamId: b.dataset.del })));
+  $('teamList').querySelectorAll('[data-kick]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); host('kickPlayer', { playerId: a.dataset.kick }); }));
+  document.querySelectorAll('[data-front]').forEach((b) => b.classList.toggle('primary', +b.dataset.front === s.frontCount));
+  $('frontInfo').textContent = `aktuell ${s.frontCount}`;
+  if (sets) $('setSel').innerHTML = sets.map((f) => `<option ${f === s.setName ? 'selected' : ''}>${esc(f)}</option>`).join('');
+
+  $('activeSel').innerHTML = s.teams.map((t) => `<option value="${t.id}" ${t.id === s.activeTeamId ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+  renderBoard($('board'), s, (c, q) => host('open', { cat: c, q }));
+
+  if (s.current) renderQuestion(s);
+
+  $('adjust').innerHTML = s.teams.map((t) => `<div class="row">${esc(t.name)}: <b>${t.score}</b>
+    <button data-adj="${t.id}" data-d="-100">−100</button><button data-adj="${t.id}" data-d="100">+100</button></div>`).join('');
+  $('adjust').querySelectorAll('[data-adj]').forEach((b) => (b.onclick = () => host('adjust', { teamId: b.dataset.adj, delta: +b.dataset.d })));
+}
+
+function renderQuestion(s) {
+  const q = s.current;
+  const active = s.teams.find((t) => t.id === s.activeTeamId);
+  $('qMeta').textContent = `${q.category} · ${q.points} · am Zug: ${active ? active.name : '–'}`;
+  $('qText').textContent = q.question;
+  $('qOpts').innerHTML = q.type === 'choice'
+    ? q.options.map((o, i) => `<button disabled class="${i === q.answer ? 'correct' : ''}">${LETTERS[i]}: ${esc(o)}</button>`).join('')
+    : `<p class="muted">Schätzfrage (richtig bei ±${Math.round(s.tolerance * 100)} %)</p>`;
+  $('qAnswer').textContent = answerText(q);
+
+  const teamPlayers = s.players.filter((p) => active && p.teamId === active.id);
+  $('frontHint').textContent = `(max. ${s.frontCount}; diese stimmen nicht ab)`;
+  $('frontPick').innerHTML = teamPlayers.map((p) => `<label><input type="checkbox" value="${p.id}" ${q.frontIds.includes(p.id) ? 'checked' : ''} ${s.phase !== 'question' ? 'disabled' : ''}> ${esc(p.name)}</label>`).join(' ') || '<span class="muted">Keine Spieler im Team eingeloggt.</span>';
+  $('frontPick').querySelectorAll('input').forEach((cb) => (cb.onchange = () => {
+    const ids = [...$('frontPick').querySelectorAll('input:checked')].map((x) => x.value);
+    host('setFront', { ids });
+  }));
+
+  $('voteCount').textContent = `(${q.votedCount} Stimmen)`;
+  $('statTable').innerHTML = '<tr><th>Team</th><th>abgestimmt</th><th>richtig</th><th>%</th></tr>' + (q.stats || []).map((st) => {
+    const t = s.teams.find((x) => x.id === st.teamId);
+    return `<tr><td>${esc(t ? t.name : '?')}</td><td>${st.voted}/${st.members}</td><td>${st.correct}</td><td>${st.percent}</td></tr>`;
+  }).join('');
+
+  const revealed = s.phase === 'reveal';
+  $('qButtons').classList.toggle('hidden', revealed);
+  $('resultBox').classList.toggle('hidden', !revealed);
+  if (revealed && q.result) {
+    const name = (id) => (s.teams.find((t) => t.id === id) || {}).name;
+    $('resultText').innerHTML = q.result.awards.length
+      ? q.result.awards.map((a) => `+${a.points} für <b>${esc(name(a.teamId))}</b> (${a.reason})`).join('<br>')
+      : 'Keine Punkte vergeben.';
+  }
+}
+
+document.querySelectorAll('[data-front]').forEach((b) => (b.onclick = () => host('setFrontCount', { n: +b.dataset.front })));
+$('addTeam').onclick = () => { host('addTeam', { name: $('teamName').value }); $('teamName').value = ''; };
+$('loadSet').onclick = () => confirm('Fragensatz laden? Punkte und Brett werden zurückgesetzt, Teams bleiben.') && host('loadSet', { name: $('setSel').value, keepTeams: true });
+$('start').onclick = () => { showSetup = false; if (state.phase === 'lobby') host('start'); else render(); };
+$('showSetup').onclick = () => { showSetup = true; render(); };
+$('activeSel').onchange = () => host('setActiveTeam', { teamId: $('activeSel').value });
+$('frontRight').onclick = () => host('resolve', { frontCorrect: true });
+$('frontWrong').onclick = () => host('resolve', { frontCorrect: false });
+$('cancel').onclick = () => host('cancel');
+$('next').onclick = () => host('next');
+</script>
+</body></html>

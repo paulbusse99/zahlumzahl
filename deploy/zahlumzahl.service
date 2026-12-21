@@ -1,0 +1,16 @@
+# systemd-Unit (Alternative zu Docker). Kopieren nach /etc/systemd/system/zahlumzahl.service
+[Unit]
+Description=Zahl um Zahl (Live-Quiz)
+After=network.target
+
+[Service]
+Type=simple
+User=zahlumzahl
+WorkingDirectory=/opt/zahlumzahl
+Environment=PORT=3000
+EnvironmentFile=/etc/zahlumzahl.env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

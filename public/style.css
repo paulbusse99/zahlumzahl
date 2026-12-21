@@ -1,0 +1,30 @@
+/* Schlichtes Grundlayout. Das eigentliche Design folgt später. */
+* { box-sizing: border-box; }
+body { font-family: system-ui, sans-serif; margin: 0; padding: 1rem; background: #f4f4f4; color: #222; }
+h1, h2 { margin: .3em 0; }
+button { font: inherit; padding: .5em 1em; border: 1px solid #888; border-radius: 6px; background: #fff; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: #1F5FC4; color: #fff; border-color: #1F5FC4; }
+input, select { font: inherit; padding: .4em; }
+.row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: .5rem 0; }
+.box { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin: .5rem 0; }
+#conn { position: fixed; top: .4rem; right: .6rem; font-size: .8rem; }
+#conn.ok { color: #3E8E29; } #conn.bad { color: #C0392B; }
+.board { display: grid; gap: .4rem; }
+.board .cat { font-weight: bold; text-align: center; padding: .5em; background: #ddd; border-radius: 6px; }
+.board .cell { font-size: 1.6rem; font-weight: bold; padding: 1em 0; }
+.board .cell.used { background: #e6e6e6; }
+.scores { display: flex; gap: .5rem; flex-wrap: wrap; margin: .5rem 0; }
+.team { background: #fff; border: 2px solid #ccc; border-radius: 8px; padding: .4em .8em; display: flex; gap: .8em; }
+.team.active { border-color: #EE8B00; }
+.question { font-size: 1.8rem; margin: .5em 0; }
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.options button { font-size: 1.3rem; text-align: left; padding: .8em; }
+.options button.chosen { background: #1F5FC4; color: #fff; }
+.options button.correct { outline: 4px solid #3E8E29; }
+.muted { color: #777; }
+table { border-collapse: collapse; } td, th { padding: .2em .6em; border-bottom: 1px solid #eee; text-align: left; }
+.hidden { display: none !important; }
+/* Beamer: groß und ohne Bedienelemente */
+body.beamer { font-size: 1.4rem; }
+body.beamer .question { font-size: 3rem; }

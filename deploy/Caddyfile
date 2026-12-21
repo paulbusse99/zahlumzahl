@@ -1,0 +1,4 @@
+# Beispiel für Caddy (holt das HTTPS-Zertifikat automatisch, WebSocket geht ohne Extra-Konfiguration)
+quiz.example.de {
+    reverse_proxy 127.0.0.1:3000
+}
