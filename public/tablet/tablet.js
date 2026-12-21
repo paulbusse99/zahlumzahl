@@ -8,7 +8,7 @@
  *   teams: [{ name, score }, { name, score }],
  *   wait: { title, text, scores },            // Warten
  *   question: { chip, type: 'choice'|'estimate', text, image, options, answer,
- *               phase: 'open' | 'over' | 'reveal', pick, input, timerEnds }
+ *               phase: 'intro' | 'open' | 'over' | 'reveal', pick, input, timerEnds }
  * }
  * Ereignisse: Tablet.on = { code(c), join(name, team), vote(i), estimate(n), edit() }
  */
@@ -81,6 +81,7 @@
         let stamp = '';
         if (q.pick === i) cls.push('sel', 'c' + i);
         if (q.phase === 'over' && q.pick !== i) cls.push('grey');
+        if (q.phase === 'intro' && i >= (q.shown || 0)) cls.push('hide');
         if (q.phase === 'reveal') {
           if (i === q.answer) { cls.push('ring'); stamp = '<span class="stamp">Richtig</span>'; }
           else if (q.pick === i) stamp = '<span class="stamp">Falsch</span>';
@@ -88,7 +89,7 @@
         }
         return `<button type="button" class="${cls.join(' ')}" data-opt="${i}" style="font-size:${os}vmin"${q.phase === 'open' ? '' : ' disabled'}><span class="l c${i}">${'ABCD'[i]}</span><span>${fmt(o)}</span>${stamp}</button>`;
       }).join('');
-      const msg = q.phase === 'open' ? (q.pick == null ? 'Tippe auf deine Antwort.' : 'Deine Stimme ist da. Du kannst noch wechseln.')
+      const msg = q.phase === 'intro' ? 'Lies schon mal die Frage. Gleich geht’s los.' : q.phase === 'open' ? (q.pick == null ? 'Tippe auf deine Antwort.' : 'Deine Stimme ist da. Du kannst noch wechseln.')
         : q.phase === 'over' ? (q.pick == null ? 'Zeit ist um. Diesmal ohne deine Stimme.' : 'Zeit ist um. Gleich kommt die Auflösung.')
           : q.pick === q.answer ? 'Gut gemacht!' : 'Diesmal nicht – weiter geht’s!';
       return top(s) + head + qbox + `<div class="opts${q.phase === 'open' && q.pick != null ? ' picked' : ''}">${opts}</div><p class="status">${msg}</p>`;
@@ -97,6 +98,7 @@
 
   function estimate(q) {
     const done = q.input != null && q.input !== '' && !Tablet.editingEstimate;
+    if (q.phase === 'intro') return `<input class="est done" value="" disabled><p class="status">Lies schon mal die Frage. Gleich geht’s los.</p>`;
     if (q.phase !== 'open') {
       const v = q.input != null && q.input !== '' ? num(q.input) : '–';
       const msg = q.phase === 'over' ? (q.input ? 'Zeit ist um. Gleich kommt die Auflösung.' : 'Zeit ist um. Diesmal ohne deine Schätzung.')
@@ -168,7 +170,7 @@
       const n = this.root && this.root.querySelector('[data-timer]');
       const q = this.cur && this.cur.question;
       if (!n || !q) return;
-      const left = q.phase === 'open' ? Math.max(0, Math.ceil(((q.timerEnds || 0) - Date.now()) / 1000)) : 0;
+      const left = q.phase === 'intro' ? Math.round((q.remainingMs || 0) / 1000) : q.phase === 'open' ? Math.max(0, Math.ceil(((q.timerEnds || 0) - Date.now()) / 1000)) : 0;
       n.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     }
   };

@@ -138,7 +138,8 @@ const hostActions = {
   deleteRound: ({ i }) => G.deleteRound(game, i),
   adjust: ({ team, delta }) => G.adjustScore(game, team, delta),
   setScore: ({ team, value }) => G.setScore(game, team, value),
-  end: () => { if (game.current) G.cancel(game); game.phase = 'end'; },
+  end: () => { if (game.current) G.cancel(game); game.phase = 'end'; game.endShown = false; },
+  showEnd: () => { if (game.phase !== 'end') throw new Error('Erst den Endstand zeigen'); game.endShown = true; },
   resume: () => { game.phase = game.categories.some((c) => c.questions.some((q) => !q.used)) ? 'board' : 'end'; if (game.phase === 'end') throw new Error('Alle Felder sind gespielt'); },
   newGame: () => G.newGame(game),
 };
@@ -182,6 +183,7 @@ wss.on('connection', (ws, req) => {
           } else if (msg.role === 'beamer') {
             ws.role = 'beamer';
             ws.auth = pinOk(msg.pin);
+            if (msg.pin && !ws.auth) send(ws, 'error', { message: 'PIN falsch – Tafel-Steuerung bleibt gesperrt.', code: 'badPin' });
           } else {
             ws.role = 'player';
             ws.code = msg.code || '';

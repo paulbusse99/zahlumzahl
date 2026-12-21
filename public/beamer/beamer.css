@@ -85,7 +85,7 @@ body { font-family: 'Rubik', sans-serif; }
 .letter { flex: none; width: 52px; height: 52px; border-radius: 50%; border: 4px solid var(--ink); display: flex; align-items: center; justify-content: center; font: 700 28px 'Oswald', sans-serif; }
 .l0 { background: var(--gelb); color: var(--ink); } .l1 { background: var(--orange); color: var(--ink); }
 .l2 { background: var(--wein); color: #fff; } .l3 { background: var(--blau); color: #fff; }
-.opt.locked { border-color: var(--orange); box-shadow: 0 5px 0 var(--ink), 0 0 0 4px var(--orange); }
+.opt.locked { border-color: var(--orange); outline: 4px solid var(--orange); outline-offset: 0; }
 .opt.locked.anim { animation: lockin .35s ease-out; }
 @keyframes lockin { 50% { transform: scale(1.04); } }
 .opt.dim { opacity: .35; }
@@ -178,3 +178,7 @@ body { font-family: 'Rubik', sans-serif; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; }
 }
+
+/* Tafel-Steuerung: antippbare Stellen zeigen sich (nur wenn freigeschaltet) */
+.ctl .cell:not(.played), .ctl .q-phase-open [data-opt], .ctl .q-phase-locked [data-opt] { cursor: pointer; }
+.ctl .cell:not(.played):active, .ctl [data-opt]:active { transform: scale(.97); }

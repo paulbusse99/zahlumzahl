@@ -11,7 +11,7 @@
   const conn = connect(() => ({ type: 'hello', role: 'host', pin: localStorage.getItem(PIN_KEY) || '' }), (msg) => {
     if (msg.type === 'state') { S = msg.state; sets = msg.sets; undoN = msg.undo; render(); }
     else if (msg.type === 'error') {
-      if (msg.fatal) { const pin = prompt('PIN der Spielleitung:'); if (pin != null) { localStorage.setItem(PIN_KEY, pin); location.reload(); } return; }
+      if (msg.fatal) { const pin = prompt('PIN der Spielleitung:'); if (pin != null) { localStorage.setItem(PIN_KEY, pin.trim()); location.reload(); } return; }
       showErr(msg.message);
     }
   });
@@ -97,7 +97,7 @@
 
     Spiel() {
       if (S.phase === 'lobby') return '<div class="card"><h3>Noch in der Lobby</h3><div class="row"><button class="btn pri" type="button" data-a="start">Spiel starten ▶</button></div></div>';
-      if (S.phase === 'end') return '<div class="card"><h3>Endstand wird gezeigt</h3><div class="row"><button class="btn" type="button" data-a="resume">Zurück zum Spiel</button></div></div>';
+      if (S.phase === 'end') return `<div class="card"><h3>${S.endShown ? 'Endstand wird gezeigt' : 'Endstand steht bereit (noch verdeckt)'}</h3><div class="row">${S.endShown ? '' : '<button class="btn pri big" type="button" data-a="showEnd">Weiter: Endstand aufdecken ▶</button>'}<button class="btn" type="button" data-a="resume">Zurück zum Spiel</button></div></div>`;
       return S.current ? questionView() : boardView();
     },
 
@@ -149,15 +149,12 @@
       stand = `<h3>Abstimmung mit Karten</h3><div class="row"><span>Gewonnen hat:</span><span class="seg">${[[0, 'Gelb'], [1, 'Orange'], ['tie', 'Gleich']].map(([v, t]) => `<button type="button" data-cw="${v}" class="${c.classicWinner === v ? 'on' : ''}">${t}</button>`).join('')}</span></div>`;
     }
 
-    const STEPS = [['open', 'Frage offen'], ['timer', 'Timer läuft'], ['locked', 'Antwort vorn' + (fa != null ? `: ${est ? num(fa) : L[fa]}` : ' (an der Tafel)')], ['front', 'Auflösen vorn'], ['vote', 'Teamwertung'], ['board', 'Zurück zum Brett']];
-    const order = { open: 1, input: 1, locked: 2, front: 3, vote: 4 }[c.step];
-    const timerDone = !c.timerRunning;
-    const stepsHtml = STEPS.map(([k, t], i) => {
-      const done = i === 0 || (i === 1 && timerDone) || i < order + (i >= 2 ? 1 : 0) && i <= order;
-      const now = !done && (i === order + 1 || (i === 1 && !timerDone) || (i === 2 && order === 1 && timerDone));
-      return `<div class="${done ? 'done' : now ? 'now' : ''}"><span class="c">${done ? '✓' : ''}</span>${t}</div>`;
-    }).join('');
-    const next = { open: 'Erst Antwort von vorn einloggen', input: 'Erst Antwort von vorn einloggen', locked: 'Weiter: Auflösen vorn ▶', front: 'Weiter: Teamwertung ▶', vote: 'Weiter: Zurück zum Brett ▶' }[c.step];
+    const n = est ? 0 : c.options.length;
+    const STEPS = [['Frage zeigen' + (n ? ` (Antworten ${Math.min(c.shown || 0, n)}/${n})` : '')], ['Timer läuft'], ['Antwort vorn' + (fa != null ? `: ${est ? num(fa) : L[fa]}` : ' (an der Tafel)')], ['Auflösen vorn'], ['Teamwertung zeigen'], ['Teamwertung aufdecken'], ['Zurück zum Brett']];
+    const stage = { intro: 0, open: c.timerRunning ? 1 : 2, input: 2, locked: 3, front: 4, voteIntro: 5, vote: 6 }[c.step];
+    const stepsHtml = STEPS.map(([t], i) => `<div class="${i < stage ? 'done' : i === stage ? 'now' : ''}"><span class="c">${i < stage ? '✓' : ''}</span>${t}</div>`).join('');
+    const introNext = (c.shown || 0) < n ? `Weiter: Antwort ${L[c.shown || 0]} einblenden ▶` : 'Weiter: Timer starten ▶';
+    const next = { intro: introNext, open: 'Erst Antwort von vorn einloggen', input: 'Erst Antwort von vorn einloggen', locked: 'Weiter: Auflösen vorn ▶', front: 'Weiter: Teamwertung zeigen ▶', voteIntro: 'Weiter: Teamwertung aufdecken ▶', vote: 'Weiter: Zurück zum Brett ▶' }[c.step];
     const canNext = !['open', 'input'].includes(c.step);
 
     return `<div class="row"><h2>${esc(c.category)} · ${c.points}</h2><span class="mute" style="font-size:15px">vorn: ${esc(c.front.map((id) => pl(id) && pl(id).name).filter(Boolean).join(', ') || '–')} (${TEAMS[S.active]})</span><span class="sp"></span>${scoreChips()}</div>` +
@@ -201,12 +198,19 @@
     return `<div class="row"><h2>Spiel beenden</h2><span class="mute" style="font-size:15px">Geht jederzeit, auch wenn noch Felder offen sind.</span></div>` +
       `<div class="cols"><div class="card" style="flex:1.4"><h3>Aktueller Stand</h3><div class="row" style="align-items:stretch">${sc}</div>${warn}<span class="mute">Noch ${S.openFields} Felder offen.</span></div>` +
       `<div class="card"><h3>Aktionen</h3>` +
-      (ended ? '<div class="note" style="border-color:var(--ink);background:#F6F8F9">Der Endstand wird gerade gezeigt.</div>' : `<button class="btn pri big" type="button" data-a="end">Endstand auf dem Beamer zeigen ▶</button><span class="mute">Beamer und Tablets wechseln zum Endstand mit Gewinner.</span>`) +
+      (ended ? (S.endShown ? '<div class="note" style="border-color:var(--ink);background:#F6F8F9">Der Endstand wird gerade gezeigt.</div>' : '<button class="btn pri big" type="button" data-a="showEnd">Weiter: Endstand aufdecken ▶</button><span class="mute">Der Beamer zeigt die Seite schon, Punkte und Gewinner kommen mit diesem Klick.</span>') : `<button class="btn pri big" type="button" data-a="end">Endstand auf dem Beamer zeigen ▶</button><span class="mute">Beamer und Tablets wechseln zum Endstand. Aufgedeckt wird mit dem nächsten Klick.</span>`) +
       `<button class="btn" type="button" data-a="resume"${ended ? '' : ' disabled'}>Zurück zum Spiel</button><span class="mute">Auch nach dem Endstand möglich, falls doch weitergespielt wird.</span>` +
       `<div style="height:2px;background:var(--line)"></div><button class="btn" type="button" data-newgame>Neues Spiel starten …</button><span class="mute">Fragt noch einmal nach. Punkte und Brett werden zurückgesetzt, neuer Spielcode. Die Spieler bleiben angemeldet.</span></div></div>`;
   }
 
   // ---------- Bedienung ----------
+  // Leertaste oder Pfeil rechts = großer Weiter-Knopf (wie ein Presenter)
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('input, select, textarea')) return;
+    if (e.key !== ' ' && e.key !== 'ArrowRight' && e.key !== 'PageDown') return;
+    const b = document.querySelector('#main [data-a="advance"]:not([disabled]), #main [data-a="showEnd"]');
+    if (b) { e.preventDefault(); b.click(); }
+  });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
@@ -252,7 +256,7 @@
     const n = document.querySelector('[data-timer]');
     if (!c || !n) return;
     if (tId !== c.id + ':' + c.remainingMs) { tId = c.id + ':' + c.remainingMs; tEnd = Date.now() + c.remainingMs; }
-    const left = c.timerRunning ? Math.max(0, Math.ceil((tEnd - Date.now()) / 1000)) : 0;
+    const left = c.step === 'intro' ? Math.round(c.remainingMs / 1000) : c.timerRunning ? Math.max(0, Math.ceil((tEnd - Date.now()) / 1000)) : 0;
     n.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   }, 250);
 })();
