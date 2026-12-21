@@ -1,0 +1,177 @@
+/* Zahl um Zahl – Tablet-Ansicht. Zeichnet nur aus einem Zustandsobjekt (Tablet.show(state)).
+ *
+ * Zustand (vorläufig, wird beim Anbinden an die Spiellogik festgezurrt):
+ * {
+ *   screen: 'code' | 'login' | 'wait' | 'question' | 'vorn' | 'end',
+ *   codeError, loginError,
+ *   me: { name, team },                      // team: 0 = Gelb, 1 = Orange
+ *   teams: [{ name, score }, { name, score }],
+ *   wait: { title, text, scores },            // Warten
+ *   question: { chip, type: 'choice'|'estimate', text, image, options, answer,
+ *               phase: 'open' | 'over' | 'reveal', pick, input, timerEnds }
+ * }
+ * Ereignisse: Tablet.on = { code(c), join(name, team), vote(i), estimate(n), edit() }
+ */
+(function () {
+  'use strict';
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmt = (s) => esc(s).replace(/(\d+(?:,\d+)?)\/(\d+(?:,\d+)?)/g, '<span class="frac"><span>$1</span><span>$2</span></span>');
+  const num = (n) => Number(n).toLocaleString('de-DE');
+  const LOGO = 'beamer/logo.svg';
+  const band = '<div class="band" aria-hidden="true"><i></i><i></i><i></i><i></i></div>';
+  const dots = '<div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>';
+
+  const qSize = (t, img) => { const n = String(t).length; return img ? (n < 60 ? 5 : 4) : n < 30 ? 9 : n < 80 ? 6.2 : n < 160 ? 4.8 : 3.8; };
+  const oSize = (opts) => { const n = Math.max(...opts.map((o) => String(o).length)); return n < 7 ? 5.4 : n < 16 ? 4.4 : n < 30 ? 3.6 : 3; };
+
+  function top(s) {
+    const t = s.teams[s.me.team];
+    return `<div class="top"><img src="${LOGO}" alt="Zahl um Zahl"><span class="me t${s.me.team}">${esc(s.me.name)} <span>· ${esc(t.name)}</span></span></div>`;
+  }
+  function led(v) { return `<span class="led">${esc(v)}</span>`; }
+  function scores(s) {
+    return `<div class="scores">${s.teams.map((t, i) => `<span class="score t${i}">${esc(t.name)} ${led(t.score)}</span>`).join('')}</div>`;
+  }
+
+  const screens = {
+    code(s) {
+      const v = Tablet.codeBuf;
+      const boxes = [0, 1, 2, 3].map((i) => `<span class="${i === v.length && !s.codeError ? 'cur' : ''}">${esc(v[i] || '')}</span>`).join('');
+      return `<div class="logo-big"><img src="${LOGO}" alt="Zahl um Zahl"></div><div class="card" style="align-items:center;gap:4vmin">` +
+        `<h2>Spielcode eingeben</h2><label class="codes${s.codeError ? ' bad' : ''}">${boxes}` +
+        `<input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Spielcode" value="${esc(v)}"></label>` +
+        (s.codeError ? '<p class="err">Der Code stimmt nicht.</p>' : '') + '</div>';
+    },
+    login(s) {
+      const L = Tablet.login;
+      const ok = L.name.trim() && L.team != null;
+      return `<div class="logo-big"><img src="${LOGO}" alt="Zahl um Zahl"></div><div class="card">` +
+        `<h2>Mitspielen</h2><span class="lbl">Dein Name</span>` +
+        `<input class="big" id="name" maxlength="30" placeholder="z. B. Lotta" autocomplete="off" value="${esc(L.name)}">` +
+        `<span class="lbl" style="margin-top:1.4vmin">Dein Team</span>` +
+        `<div class="teams${L.team != null ? ' chosen' : ''}">${s.teams.map((t, i) => `<button type="button" class="teambtn t${i}${L.team === i ? ' sel' : ''}" data-team="${i}">${esc(t.name)}</button>`).join('')}</div>` +
+        `<div class="spacer"></div>${s.loginError ? `<p class="err">${esc(s.loginError)}</p>` : ''}` +
+        `<button type="button" class="go" id="join"${ok ? '' : ' disabled'}>Los geht’s</button></div>`;
+    },
+    wait(s) {
+      const w = s.wait || {};
+      return top(s) + `<div class="card center"><h1>${esc(w.title || 'Du bist dabei!')}</h1><p>${esc(w.text || 'Gleich geht es los.').replace(/\n/g, '<br>')}</p>${dots}${w.scores ? scores(s) : ''}</div>` +
+        '<button type="button" class="link" id="edit">Name oder Team ändern</button>';
+    },
+    vorn(s) {
+      return top(s) + '<div class="card center"><h1>Du bist vorn dran!</h1><p>Geh nach vorn und schreib eure Antwort auf.<br>Dein Tablet macht solange Pause.</p></div>';
+    },
+    end(s) {
+      const [a, b] = s.teams.map((t) => t.score);
+      const win = a === b ? 'tie' : a > b ? 0 : 1;
+      const rows = s.teams.map((t, i) => {
+        const w = win === 'tie' || win === i;
+        return `<div class="score t${i}${w ? ' win' : ''}">${w ? `<span class="badge">${win === 'tie' ? 'Unentschieden' : 'Gewinner'}</span>` : ''}${esc(t.name)} ${led(t.score)}</div>`;
+      }).join('');
+      return top(s) + `<div class="card center"><h1>Endstand</h1><div class="endlist">${rows}</div><p>Danke fürs Mitspielen!</p></div>`;
+    },
+    question(s) {
+      const q = s.question;
+      const head = `<div class="qhead"><span class="chip">${esc(q.chip)}</span>${led('')}</div>`.replace('<span class="led"></span>', '<span class="led" data-timer></span>');
+      const qbox = `<div class="q" style="font-size:${qSize(q.text, q.image)}vmin">${q.image ? `<img src="${esc(q.image)}" alt="">` : ''}<span>${fmt(q.text)}</span></div>`;
+      if (q.type === 'estimate') return top(s) + head + qbox + estimate(q);
+      const os = oSize(q.options);
+      const opts = q.options.map((o, i) => {
+        const cls = ['opt'];
+        let stamp = '';
+        if (q.pick === i) cls.push('sel', 'c' + i);
+        if (q.phase === 'over' && q.pick !== i) cls.push('grey');
+        if (q.phase === 'reveal') {
+          if (i === q.answer) { cls.push('ring'); stamp = '<span class="stamp">Richtig</span>'; }
+          else if (q.pick === i) stamp = '<span class="stamp">Falsch</span>';
+          else cls.push('grey');
+        }
+        return `<button type="button" class="${cls.join(' ')}" data-opt="${i}" style="font-size:${os}vmin"${q.phase === 'open' ? '' : ' disabled'}><span class="l c${i}">${'ABCD'[i]}</span><span>${fmt(o)}</span>${stamp}</button>`;
+      }).join('');
+      const msg = q.phase === 'open' ? (q.pick == null ? 'Tippe auf deine Antwort.' : 'Deine Stimme ist da. Du kannst noch wechseln.')
+        : q.phase === 'over' ? (q.pick == null ? 'Zeit ist um. Diesmal ohne deine Stimme.' : 'Zeit ist um. Gleich kommt die Auflösung.')
+          : q.pick === q.answer ? 'Gut gemacht!' : 'Diesmal nicht – weiter geht’s!';
+      return top(s) + head + qbox + `<div class="opts${q.phase === 'open' && q.pick != null ? ' picked' : ''}">${opts}</div><p class="status">${msg}</p>`;
+    }
+  };
+
+  function estimate(q) {
+    const done = q.input != null && q.input !== '' && !Tablet.editingEstimate;
+    if (q.phase !== 'open') {
+      const v = q.input != null && q.input !== '' ? num(q.input) : '–';
+      const msg = q.phase === 'over' ? (q.input ? 'Zeit ist um. Gleich kommt die Auflösung.' : 'Zeit ist um. Diesmal ohne deine Schätzung.')
+        : `Lösung: ${num(q.answer)}`;
+      return `<input class="est done" value="${esc(v)}" disabled><p class="status">${msg}</p>`;
+    }
+    if (done) return `<input class="est done" value="${esc(num(q.input))}" disabled><button type="button" class="go light" id="estEdit">Ändern</button><p class="status">✓ Deine Schätzung ist da.</p>`;
+    return `<input class="est" id="est" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(Tablet.estBuf ? num(Tablet.estBuf) : '')}" placeholder="?">` +
+      `<button type="button" class="go" id="estGo"${Tablet.estBuf ? '' : ' disabled'}>Abgeben</button><p class="status">Tippe deine Schätzung ein.</p>`;
+  }
+
+  const Tablet = {
+    root: null, cur: null, on: {}, codeBuf: '', login: { name: '', team: null }, estBuf: '', editingEstimate: false,
+
+    mount(root) {
+      this.root = root;
+      root.addEventListener('click', (e) => this.click(e));
+      root.addEventListener('input', (e) => this.input(e));
+      setInterval(() => this.tick(), 500);
+    },
+
+    show(state) {
+      const prev = this.cur;
+      this.cur = state;
+      const q = state.question, pq = prev && prev.question;
+      if (!q || !pq || q.text !== pq.text) { this.estBuf = ''; this.editingEstimate = false; }
+      if (state.codeError && !(prev && prev.codeError)) this.codeBuf = this.codeBuf.slice(0, 4);
+      // Fokus und Eingabe erhalten, wenn nur der Zustand nachkommt
+      const focusId = document.activeElement && document.activeElement.id;
+      this.root.innerHTML = band + screens[state.screen](state);
+      this.tick();
+      if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch { /* egal */ } } }
+      if (state.screen === 'code' && !focusId) { const el = document.getElementById('code'); if (el) el.focus(); }
+    },
+
+    redraw() { if (this.cur) this.show(this.cur); },
+
+    click(e) {
+      const t = e.target.closest('button');
+      if (!t || t.disabled) return;
+      if (t.dataset.team != null) { this.login.team = Number(t.dataset.team); this.redraw(); return; }
+      if (t.id === 'join') { this.on.join && this.on.join(this.login.name.trim(), this.login.team); return; }
+      if (t.dataset.opt != null) { this.on.vote && this.on.vote(Number(t.dataset.opt)); return; }
+      if (t.id === 'estGo') { this.editingEstimate = false; this.on.estimate && this.on.estimate(Number(this.estBuf)); return; }
+      if (t.id === 'estEdit') { this.editingEstimate = true; this.estBuf = String(this.cur.question.input || ''); this.redraw(); const el = document.getElementById('est'); if (el) el.focus(); return; }
+      if (t.id === 'edit') { this.on.edit && this.on.edit(); }
+    },
+
+    input(e) {
+      const el = e.target;
+      if (el.id === 'code') {
+        this.codeBuf = el.value.replace(/\D/g, '').slice(0, 4);
+        if (this.cur.codeError) this.cur = { ...this.cur, codeError: false };
+        this.redraw();
+        if (this.codeBuf.length === 4 && this.on.code) this.on.code(this.codeBuf);
+      } else if (el.id === 'name') {
+        this.login.name = el.value;
+        const b = document.getElementById('join');
+        if (b) b.disabled = !(this.login.name.trim() && this.login.team != null);
+      } else if (el.id === 'est') {
+        this.estBuf = el.value.replace(/\D/g, '').slice(0, 12);
+        el.value = this.estBuf ? num(this.estBuf) : '';
+        const b = document.getElementById('estGo');
+        if (b) b.disabled = !this.estBuf;
+      }
+    },
+
+    tick() {
+      const n = this.root && this.root.querySelector('[data-timer]');
+      const q = this.cur && this.cur.question;
+      if (!n || !q) return;
+      const left = q.phase === 'open' ? Math.max(0, Math.ceil(((q.timerEnds || 0) - Date.now()) / 1000)) : 0;
+      n.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    }
+  };
+
+  window.Tablet = Tablet;
+})();
