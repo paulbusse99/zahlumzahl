@@ -49,6 +49,7 @@
     i = n;
     const s = { ...base(), ...steps[i][1]() };
     if (st.name) s.me = { name: st.name, team: st.team };
+    s.anim = true;
     Tablet.show(s);
     document.getElementById('demo-step').textContent = `${i + 1}/${steps.length} · ${steps[i][0]}`;
   }

@@ -182,3 +182,5 @@ body { font-family: 'Rubik', sans-serif; }
 /* Tafel-Steuerung: antippbare Stellen zeigen sich (nur wenn freigeschaltet) */
 .ctl .cell:not(.played), .ctl .q-phase-open [data-opt], .ctl .q-phase-locked [data-opt] { cursor: pointer; }
 .ctl .cell:not(.played):active, .ctl [data-opt]:active { transform: scale(.97); }
+
+.foot .votes { font-family: 'Rubik', sans-serif; font-weight: 800; font-size: 22px; margin-left: 6px; letter-spacing: 0; text-transform: none; }
