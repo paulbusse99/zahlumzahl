@@ -112,6 +112,7 @@ function broadcast() {
 // Aktionen der Spielleitung (und der Tafel). Vor jeder Aktion wird der Stand für „Rückgängig“ gemerkt.
 const hostActions = {
   mode: ({ mode }) => { game.mode = mode === 'classic' ? 'classic' : 'interactive'; },
+  tolerance: ({ pct }) => { const n = Number(pct); if (!(n >= 0 && n <= 100)) throw new Error('Bitte 0–100 %'); game.tolerance = n / 100; },
   newCode: () => { game.code = G.newCode(game.code); },
   loadSet: ({ name }) => {
     const fresh = G.createGame(loadSet(name), name);
