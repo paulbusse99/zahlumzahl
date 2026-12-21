@@ -1,0 +1,66 @@
+{
+  "title": "Weihnachtsquiz Klasse 7 – Set 1",
+  "tolerance": 0.1,
+  "categories": [
+    {
+      "name": "Addition und Subtraktion",
+      "questions": [
+        {"points": 100, "type": "choice", "question": "(−3) + 7 = ?", "options": ["−10", "10", "−4", "4"], "answer": 3},
+        {"points": 200, "type": "choice", "question": "−8 − 5 = ?", "options": ["−13", "−3", "3", "13"], "answer": 0},
+        {"points": 300, "type": "choice", "question": "−12 − (−20) = ?", "options": ["−8", "−32", "8", "32"], "answer": 2},
+        {"points": 400, "type": "choice", "question": "−2,5 + 4,75 − 3 = ?", "options": ["−0,75", "5,25", "0,75", "−10,25"], "answer": 0},
+        {"points": 500, "type": "choice", "question": "−3/4 − (−0,5) = ?", "options": ["−1,25", "−0,25", "0,25", "1,25"], "answer": 1}
+      ]
+    },
+    {
+      "name": "Multiplikation und Division",
+      "questions": [
+        {"points": 100, "type": "choice", "question": "(−6) · 7 = ?", "options": ["−42", "−13", "1", "42"], "answer": 0},
+        {"points": 200, "type": "choice", "question": "(−36) : (−9) = ?", "options": ["4", "−4", "−45", "45"], "answer": 0},
+        {"points": 300, "type": "choice", "question": "(−2) · (−3) · (−4) = ?", "options": ["−9", "24", "−24", "9"], "answer": 2},
+        {"points": 400, "type": "choice", "question": "(−0,4) · (−0,5) = ?", "options": ["−2", "0,2", "2", "−0,2"], "answer": 1},
+        {"points": 500, "type": "choice", "question": "−3/4 : 0,5 = ?", "options": ["0,375", "1,5", "−0,375", "−1,5"], "answer": 3}
+      ]
+    },
+    {
+      "name": "Rechenreihenfolge",
+      "questions": [
+        {"points": 100, "type": "choice", "question": "3 + 4 · 5 = ?", "options": ["12", "35", "60", "23"], "answer": 3},
+        {"points": 200, "type": "choice", "question": "20 − 8 : 2 = ?", "options": ["14", "24", "6", "16"], "answer": 3},
+        {"points": 300, "type": "choice", "question": "(−2) · (3 − 7) = ?", "options": ["−13", "8", "−8", "20"], "answer": 1},
+        {"points": 400, "type": "choice", "question": "10 − 2 · 3² = ?", "options": ["−2", "−26", "−8", "72"], "answer": 2},
+        {"points": 500, "type": "choice", "question": "−12 : (5 − 3²) + 0,5 = ?", "options": ["3,5", "−2,5", "12,5", "−3,5"], "answer": 0}
+      ]
+    },
+    {
+      "name": "Geometrie",
+      "questions": [
+        {"points": 100, "type": "choice", "question": "Maße in cm. Wie groß ist der Flächeninhalt des Rechtecks?", "options": ["14 cm²", "28 cm²", "11 cm²", "22 cm²"], "answer": 1, "image": "/bilder/klasse7/s1-100-rechteck.svg"},
+        {"points": 200, "type": "choice", "question": "Maße in cm. Wie groß ist der Flächeninhalt des Dreiecks?", "options": ["80 cm²", "40 cm²", "20 cm²", "13 cm²"], "answer": 2, "image": "/bilder/klasse7/s1-200-dreieck.svg"},
+        {"points": 300, "type": "choice", "question": "Wie viele Kanten hat ein dreiseitiges Prisma?", "options": ["9", "12", "5", "6"], "answer": 0},
+        {"points": 400, "type": "choice", "question": "Maße in cm. Wie groß ist das Volumen der Pyramide?", "options": ["30 cm³", "60 cm³", "17 cm³", "20 cm³"], "answer": 3, "image": "/bilder/klasse7/s1-400-pyramide.svg"},
+        {"points": 500, "type": "choice", "question": "Maße in cm. Wie groß ist das Volumen des Prismas?", "options": ["20 cm³", "60 cm³", "17 cm³", "120 cm³"], "answer": 1, "image": "/bilder/klasse7/s1-500-prisma.svg"}
+      ]
+    },
+    {
+      "name": "Rätsel",
+      "questions": [
+        {"points": 100, "type": "choice", "question": "Anna hat 3 Brüder. Jeder Bruder hat genau eine Schwester. Wie viele Kinder sind es insgesamt?", "options": ["6", "7", "3", "4"], "answer": 3},
+        {"points": 200, "type": "choice", "question": "1, 4, 9, 16, … Wie geht es weiter?", "options": ["25", "23", "24", "20"], "answer": 0},
+        {"points": 300, "type": "choice", "question": "3 Wichtel packen in 3 Minuten 3 Geschenke ein. Wie lange brauchen 6 Wichtel für 6 Geschenke?", "options": ["2 min", "3 min", "12 min", "6 min"], "answer": 1},
+        {"points": 400, "type": "choice", "question": "Wie viele Quadrate stecken insgesamt in einem 3 × 3-Gitter?", "options": ["9", "10", "14", "13"], "answer": 2, "image": "/bilder/klasse7/s1-400-raetsel-quadrate.svg"},
+        {"points": 500, "type": "choice", "question": "Aus der Weihnachtsbäckerei sind Plätzchen verschwunden. Der Weihnachtsmann verhört fünf Wichtel. A: „Genau einer von uns lügt.“ B: „Genau zwei von uns lügen.“ C: „Genau drei von uns lügen.“ D: „Genau vier von uns lügen.“ E: „Wir lügen alle fünf!“ Wie viele Wichtel sagen die Wahrheit?", "options": ["0", "1", "2", "4"], "answer": 1, "time": 120}
+      ]
+    },
+    {
+      "name": "Schätzen",
+      "questions": [
+        {"points": 100, "type": "estimate", "question": "Wie viele Zacken hat ein Herrnhuter Stern?", "answer": 25},
+        {"points": 200, "type": "estimate", "question": "Wie viele Meter hoch ist die große Weihnachtspyramide auf dem Dresdner Striezelmarkt?", "answer": 15},
+        {"points": 300, "type": "estimate", "question": "An Heiligabend 2001 war es am Funtensee in Bayern so kalt wie noch nie in Deutschland. Wie viele Grad unter null waren es?", "answer": 46},
+        {"points": 400, "type": "estimate", "question": "Wie viele Kilometer Luftlinie sind es von Hoyerswerda zum Nordpol?", "answer": 4300},
+        {"points": 500, "type": "estimate", "question": "Wie viele Minuten sind es vom Beginn des Heiligabends (0 Uhr) bis Neujahr (0 Uhr)?", "answer": 11520}
+      ]
+    }
+  ]
+}
