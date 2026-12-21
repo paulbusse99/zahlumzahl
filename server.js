@@ -121,8 +121,8 @@ const hostActions = {
   },
 };
 
-// Verbindungsprüfung: alle 5 s ein Ping; wer nicht antwortet, gilt als getrennt.
-const HEARTBEAT_MS = Number(process.env.HEARTBEAT_MS) || 5000;
+// Verbindungsprüfung: alle 15 s ein Ping; wer nicht antwortet, gilt als getrennt.
+const HEARTBEAT_MS = Number(process.env.HEARTBEAT_MS) || 15000;
 setInterval(() => {
   for (const ws of wss.clients) {
     if (ws.isAlive === false) { ws.terminate(); continue; }

@@ -31,7 +31,7 @@ Spielleitung und Beamer können auch dasselbe Gerät sein: `/host` am Laptop, `/
 
 | Einstellung | Standard | Wirkung |
 |---|---|---|
-| Getrennte Geräte ohne Stimme nicht mitzählen | an | Der Server prüft alle 5 s, ob jedes Tablet noch antwortet. Wer getrennt ist und keine Stimme abgegeben hat, fällt aus der Prozentbasis. Eine schon abgegebene Stimme zählt weiter. |
+| Getrennte Geräte ohne Stimme nicht mitzählen | an | Der Server prüft alle 15 s, ob jedes Tablet noch antwortet. Wer getrennt ist und keine Stimme abgegeben hat, fällt aus der Prozentbasis. Eine schon abgegebene Stimme zählt weiter. |
 | Nicht abgestimmt zählt als falsch | an | Aus: Es zählen nur abgegebene Stimmen. |
 | Timer fürs Abstimmen | 0 (aus) | Sekunden ab Öffnen der Frage. Danach nimmt die App keine Stimmen mehr an. „Abstimmung schließen“ und „Timer neu starten“ gehen auch von Hand. |
 
@@ -73,7 +73,7 @@ HOST_PIN=1234 npm start      # http://localhost:3000
 npm test                     # Tests der Spiellogik
 ```
 
-Umgebungsvariablen: `PORT` (3000), `HEARTBEAT_MS` (5000, Abstand der Verbindungsprüfung), `HOST_PIN` (PIN für Spielleitung und Fragendateien; leer = ungeschützt), `QUESTIONS` (Fragensatz beim ersten Start), `QUESTIONS_DIR`, `DATA_DIR` (Spielstand, wird nach jeder Änderung in `data/state.json` gespeichert und nach einem Neustart geladen).
+Umgebungsvariablen: `PORT` (3000), `HEARTBEAT_MS` (15000, Abstand der Verbindungsprüfung), `HOST_PIN` (PIN für Spielleitung und Fragendateien; leer = ungeschützt), `QUESTIONS` (Fragensatz beim ersten Start), `QUESTIONS_DIR`, `DATA_DIR` (Spielstand, wird nach jeder Änderung in `data/state.json` gespeichert und nach einem Neustart geladen).
 
 Neues Spiel von vorn: in der Spielleitung den Fragensatz neu laden (Teams bleiben) oder den Server stoppen und `data/state.json` löschen.
 
