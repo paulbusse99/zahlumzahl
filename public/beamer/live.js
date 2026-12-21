@@ -5,6 +5,9 @@
   const PIN_KEY = 'zuzPin';
   Beamer.mount(document.getElementById('stage'));
   const toast = (t) => { const el = document.getElementById('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => { el.style.display = 'none'; }, 3000); };
+  // Freischalten auch per Adresse: /beamer?pin=1234 (praktisch an der Tafel)
+  const qp = new URLSearchParams(location.search).get('pin');
+  if (qp) { localStorage.setItem(PIN_KEY, qp.trim()); history.replaceState(null, '', location.pathname); }
   let first = true;
   const conn = connect(() => ({ type: 'hello', role: 'beamer', pin: localStorage.getItem(PIN_KEY) || '' }), (msg) => {
     if (msg.type === 'state') {
@@ -31,7 +34,7 @@
   document.getElementById('lock').onclick = () => {
     const pin = prompt('PIN der Spielleitung:');
     if (pin == null) return;
-    localStorage.setItem(PIN_KEY, pin);
+    localStorage.setItem(PIN_KEY, pin.trim());
     location.reload();
   };
 })();

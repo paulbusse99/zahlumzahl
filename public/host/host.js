@@ -11,7 +11,7 @@
   const conn = connect(() => ({ type: 'hello', role: 'host', pin: localStorage.getItem(PIN_KEY) || '' }), (msg) => {
     if (msg.type === 'state') { S = msg.state; sets = msg.sets; undoN = msg.undo; render(); }
     else if (msg.type === 'error') {
-      if (msg.fatal) { const pin = prompt('PIN der Spielleitung:'); if (pin != null) { localStorage.setItem(PIN_KEY, pin); location.reload(); } return; }
+      if (msg.fatal) { const pin = prompt('PIN der Spielleitung:'); if (pin != null) { localStorage.setItem(PIN_KEY, pin.trim()); location.reload(); } return; }
       showErr(msg.message);
     }
   });

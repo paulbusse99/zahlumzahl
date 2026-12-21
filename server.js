@@ -183,6 +183,7 @@ wss.on('connection', (ws, req) => {
           } else if (msg.role === 'beamer') {
             ws.role = 'beamer';
             ws.auth = pinOk(msg.pin);
+            if (msg.pin && !ws.auth) send(ws, 'error', { message: 'PIN falsch – Tafel-Steuerung bleibt gesperrt.', code: 'badPin' });
           } else {
             ws.role = 'player';
             ws.code = msg.code || '';
