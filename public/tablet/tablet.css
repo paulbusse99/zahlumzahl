@@ -111,11 +111,11 @@ input.big:focus { border-color: var(--orange); }
 @keyframes a-win { from { box-shadow: none; } }
 /* Spielleitung kann Animationen auf den Tablets abschalten (schwache Geräte) */
 .noanim *, .noanim *::before, .noanim *::after { animation: none !important; transition: none !important; }
-.gear { align-self: flex-end; flex: none; margin: -1vmin -1vmin -1.5vmin 0; width: 8vmin; height: 8vmin; min-width: 48px; min-height: 48px; padding: 1.2vmin; background: none; border: 0; color: #fff; cursor: pointer; z-index: 6; }
+.gear { align-self: flex-end; flex: none; margin: 0 0 0.5vmin 0; width: 8.5vmin; height: 8.5vmin; min-width: 52px; min-height: 52px; padding: 1.6vmin; box-sizing: border-box; border-radius: 50%; background: #fff; border: 4px solid #22282B; box-shadow: 0 4px 0 #22282B; color: #22282B; cursor: pointer; z-index: 6; }
 .gear svg { width: 100%; height: 100%; display: block; }
-.gear.open { color: var(--gold, #E9BB66); }
+.gear.open { background: #E9BB66; }
 .shade { position: fixed; inset: 0; background: rgba(34,40,43,.35); z-index: 4; }
-.gearpop { position: fixed; right: 3vmin; bottom: 11vmin; width: min(80vw, 440px); box-sizing: border-box; background: #fff; color: #22282B; border: 5px solid #22282B; border-radius: 16px; box-shadow: 0 6px 0 #22282B; padding: 2.4vmin; display: flex; flex-direction: column; gap: 1.6vmin; z-index: 5; }
+.gearpop { position: fixed; right: 3vmin; bottom: 13.5vmin; width: min(80vw, 440px); box-sizing: border-box; background: #fff; color: #22282B; border: 5px solid #22282B; border-radius: 16px; box-shadow: 0 6px 0 #22282B; padding: 2.4vmin; display: flex; flex-direction: column; gap: 1.6vmin; z-index: 5; }
 .gearpop .who { margin: 0; font: 500 2.8vmin 'Rubik', sans-serif; }
 .gearpop .go { white-space: nowrap; font-size: 3.2vmin; padding: 1.8vmin 2vmin; }
 .gearpop .close { background: none; border: 0; color: #22282B; font: 600 2.6vmin 'Rubik', sans-serif; text-decoration: underline; cursor: pointer; padding: 1vmin; }
