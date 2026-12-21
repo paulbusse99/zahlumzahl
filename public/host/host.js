@@ -270,7 +270,8 @@
     const c = S && S.current;
     const n = document.querySelector('[data-timer]');
     if (!c || !n) return;
-    if (tId !== c.id + ':' + c.remainingMs) { tId = c.id + ':' + c.remainingMs; tEnd = Date.now() + c.remainingMs; }
+    const key = c.id + ':' + c.step + ':' + c.timerRunning + ':' + c.remainingMs;
+    if (tId !== key) { tId = key; tEnd = Date.now() + c.remainingMs; }
     const left = c.step === 'intro' ? Math.round(c.remainingMs / 1000) : c.timerRunning ? Math.max(0, Math.ceil((tEnd - Date.now()) / 1000)) : 0;
     n.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   }, 250);

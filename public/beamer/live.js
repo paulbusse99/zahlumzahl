@@ -16,7 +16,7 @@
         const old = Beamer.cur && Beamer.cur.question;
         // Timerende aus der Restzeit vom Server (unabhängig von der Uhr des Geräts)
         s.question.timerEnds = Date.now() + (s.question.remainingMs || 0);
-        if (old && old.id === s.question.id && Math.abs((old.timerEnds || 0) - s.question.timerEnds) < 1500) s.question.timerEnds = old.timerEnds;
+        if (old && old.id === s.question.id && old.phase === s.question.phase && s.question.phase !== 'intro' && Math.abs((old.timerEnds || 0) - s.question.timerEnds) < 1500) s.question.timerEnds = old.timerEnds;
       }
       Beamer.control = msg.control;
       document.body.classList.toggle('ctl', !!msg.control);
