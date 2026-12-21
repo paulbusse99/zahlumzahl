@@ -87,6 +87,7 @@
     const cls = ['opt'];
     let stamp = '';
     const ph = q.phase;
+    if (ph === 'intro' && i >= (q.shown || 0)) cls.push('hidden');
     if (ph === 'locked' && q.pick === i) cls.push('locked');
     if (ph === 'front' && opts.revealed !== false) {
       if (q.pick === i) cls.push('locked');
@@ -135,15 +136,15 @@
     question(s) {
       const q = s.question;
       if (q.type === 'estimate') return screens.estimate(s);
-      if (q.phase === 'vote') return head(s, catChip(s)) + voteSplit(s);
+      if (q.phase === 'vote' || q.phase === 'voteIntro') return head(s, catChip(s)) + voteSplit(s);
       return head(s, catChip(s)) + qPanel(q) + `<div class="opts">${q.options.map((_, i) => optionHtml(q, i)).join('')}</div>` + foot(q);
     },
 
     estimate(s) {
       const q = s.question;
       const h = head(s, catChip(s));
-      if (q.phase === 'open') return h + qPanel(q) + foot(q);
-      if (q.phase === 'vote') return h + voteSplit(s);
+      if (q.phase === 'open' || q.phase === 'intro') return h + qPanel(q) + foot(q);
+      if (q.phase === 'vote' || q.phase === 'voteIntro') return h + voteSplit(s);
       const v = q.input || '';
       const shown = v ? num(Number(v)) : '';
       const front = q.phase === 'front';
@@ -161,10 +162,10 @@
 
     end(s) {
       const [a, b] = s.teams.map((t) => t.score);
-      const win = a === b ? 'tie' : a > b ? 0 : 1;
+      const win = s.endShown === false ? null : a === b ? 'tie' : a > b ? 0 : 1;
       const card = (i) => `<div class="endcard ${TCLS[i]}${win === 'tie' || win === i ? ' win' : ''}" data-card="${i}">` +
         (win === 'tie' || win === i ? `<span class="badge">${win === 'tie' ? 'Unentschieden' : 'Gewinner'}</span>` : '') +
-        `<span class="n">${esc(s.teams[i].name)}</span><span class="led" data-end="${i}">${pts(s.teams[i].score)}</span></div>`;
+        `<span class="n">${esc(s.teams[i].name)}</span><span class="led" data-end="${i}">${s.endShown === false ? '?' : pts(s.teams[i].score)}</span></div>`;
       return `<div class="head"><div class="head-l">${logo}</div><span class="chip">Endstand</span></div><div class="end-main">${card(0)}${card(1)}</div>`;
     }
   };
@@ -173,6 +174,8 @@
     const q = s.question;
     const v = q.vote || { pct: [0, 0], right: [0, 0], total: [0, 0], winner: null };
     const est = q.type === 'estimate';
+    const pend = q.phase === 'voteIntro'; // Seite steht, aufgedeckt wird mit dem nächsten Klick
+    const hid = pend ? ' hidden' : '';
     let recap = `<span class="label">${catChip(s)}</span><p>${fmt(q.text)}</p>`;
     if (est) recap += `<div class="ans" style="justify-content:space-between"><span class="label">Lösung</span>${num(q.solution)}</div>`;
     else recap += `<div class="ans"><span class="letter l${q.answer}">${'ABCD'[q.answer]}</span><span>${fmt(q.options[q.answer])}</span><span class="stamp">Richtig</span></div>`;
@@ -180,19 +183,19 @@
     let right;
     if (v.classic) {
       const card = (i) => `<div class="avg${v.winner === i || v.winner === 'tie' ? ' win-' + 'go'[i] : ''}" data-avg="${i}">${award(i)}` +
-        `<span class="tag ${TCLS[i]}">${esc(s.teams[i].name)}</span><span class="sub">${v.winner === i ? 'gewinnt' : v.winner === 'tie' ? 'gleichauf' : ''}</span></div>`;
+        `<span class="tag ${TCLS[i]}">${esc(s.teams[i].name)}</span><span class="sub">${pend ? '?' : v.winner === i ? 'gewinnt' : v.winner === 'tie' ? 'gleichauf' : ''}</span></div>`;
       right = `<div class="panel vote"><span class="label">Abstimmung mit Karten</span><div class="avgs">${card(0)}${card(1)}</div></div>`;
     } else if (est) {
       const avg = q.avg || [0, 0];
       const card = (i) => `<div class="avg${v.winner === i || v.winner === 'tie' ? ' win-' + 'go'[i] : ''}" data-avg="${i}">${award(i)}` +
-        `<span class="tag ${TCLS[i]}">${esc(s.teams[i].name)}</span><span class="n" data-avgn="${i}">${avg[i] == null ? '–' : num(avg[i])}</span>` +
+        `<span class="tag ${TCLS[i]}">${esc(s.teams[i].name)}</span><span class="n" data-avgn="${i}">${pend ? '?' : avg[i] == null ? '–' : num(avg[i])}</span>` +
         `<span class="sub">${(q.count || [0, 0])[i]} Schätzungen</span></div>`;
       right = `<div class="panel vote"><span class="label">Abstimmung · Durchschnitt</span><div class="avgs">${card(0)}${card(1)}</div></div>`;
     } else {
       const col = (i) => `<div class="col"><div class="track"><div class="grid" style="bottom:25%"></div><div class="grid" style="bottom:50%"></div><div class="grid" style="bottom:75%"></div>` +
-        `<div class="bar" data-bar="${i}" style="background:${TCOL[i]};height:${barPx(v.pct[i])}px"></div>${award(i)}</div>` +
-        `<span class="pct" data-pct="${i}">${v.pct[i]} %</span><span class="tag ${TCLS[i]}">${esc(s.teams[i].name)}</span>` +
-        `<span class="sub">${v.right[i]} von ${v.total[i]} richtig</span></div>`;
+        `<div class="bar" data-bar="${i}" style="background:${TCOL[i]};height:${pend ? 0 : barPx(v.pct[i])}px"></div>${award(i)}</div>` +
+        `<span class="pct${hid}" data-pct="${i}">${v.pct[i]} %</span><span class="tag ${TCLS[i]}">${esc(s.teams[i].name)}</span>` +
+        `<span class="sub${hid}" data-sub="${i}">${v.right[i]} von ${v.total[i]} richtig</span></div>`;
       right = `<div class="panel vote"><span class="label">Abstimmung · richtig abgestimmt</span><div class="cols">${col(0)}${col(1)}</div></div>`;
     }
     return `<div class="split"><div class="panel recap">${recap}</div>${right}</div>`;
@@ -324,10 +327,17 @@
         return;
       }
 
-      if (s.screen === 'end') return this.animEnd(el, g, afterWipe ? 300 : 0);
+      if (s.screen === 'end') {
+        if (s.endShown && !(prev.screen === 'end' && prev.endShown)) this.animEnd(el, g, afterWipe ? 300 : 0);
+        return;
+      }
       if (s.screen !== 'question' || !same) return;
 
-      if (pq.phase === 'front' && q.phase === 'vote' && q.vote && q.vote.classic) {
+      if (pq.phase === 'intro' && q.phase === 'intro' && q.shown > (pq.shown || 0)) {
+        const o = el.querySelector(`[data-opt="${q.shown - 1}"]`); if (o) o.classList.add('pop');
+        return;
+      }
+      if (pq.phase === 'voteIntro' && q.phase === 'vote' && q.vote && q.vote.classic) {
         const aw = el.querySelectorAll('[data-award]');
         aw.forEach((a) => a.classList.add('pop'));
         return this.scores(prev, s, el, 500, g);
@@ -341,13 +351,13 @@
           if (!q.frontOk) { const o = el.querySelector(`[data-opt="${q.pick}"]`); if (o) o.classList.add('shake'); }
           this.scores(prev, s, el, 500, g);
         }
-        if (pq.phase === 'front' && q.phase === 'vote') this.animBars(prev, s, el, g);
+        if (pq.phase === 'voteIntro' && q.phase === 'vote') this.animBars(prev, s, el, g);
       } else {
         if (pq.phase === 'input' && q.phase === 'locked') {
           const f = el.querySelector('.field'); if (f) f.animate([{ transform: 'scale(1.03)' }, { transform: 'none' }], 350);
         }
         if (pq.phase === 'locked' && q.phase === 'front') this.animEstimate(prev, s, el, g);
-        if (pq.phase === 'front' && q.phase === 'vote') this.animAvg(prev, s, el, g);
+        if (pq.phase === 'voteIntro' && q.phase === 'vote') this.animAvg(prev, s, el, g);
       }
     },
 
@@ -369,7 +379,7 @@
     animBars(prev, s, el, g) {
       const v = s.question.vote;
       const bars = [0, 1].map((i) => el.querySelector(`[data-bar="${i}"]`));
-      const hide = el.querySelectorAll('[data-pct], [data-award]');
+      const hide = el.querySelectorAll('[data-pct], [data-award], [data-sub]');
       hide.forEach((n) => n.classList.add('hidden'));
       bars.forEach((b) => { b.style.height = '0px'; });
       const path = racePath(v.pct);
@@ -460,7 +470,7 @@
       const n = this.screenEl && this.screenEl.querySelector('[data-timer]');
       const q = this.cur && this.cur.question;
       if (!n || !q) return;
-      const left = Math.max(0, Math.ceil(((q.timerEnds || 0) - Date.now()) / 1000));
+      const left = q.phase === 'intro' ? Math.round((q.remainingMs || 0) / 1000) : Math.max(0, Math.ceil(((q.timerEnds || 0) - Date.now()) / 1000));
       n.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
       n.classList.toggle('zero', left === 0);
     }

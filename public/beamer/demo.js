@@ -45,13 +45,19 @@
     push('Feld öffnet die Frage', (s) => {
       s.screen = 'question';
       s.question = { cat: 0, row: 4, points: 500, type: 'choice', text: '−3/4 + 1/2 − (−1/8) = ?',
-        options: ['1/8', '−1/8', '−5/8', '3/8'], answer: 1, phase: 'open', votesIn: '9/22', timerEnds: Date.now() + 30000 };
+        options: ['1/8', '−1/8', '−5/8', '3/8'], answer: 1, phase: 'intro', shown: 0, remainingMs: 45000, votesIn: '0/22' };
     });
+    for (let k = 1; k <= 4; k++) push(`Antwort ${'ABCD'[k - 1]} einblenden`, (s) => { s.question.shown = k; });
+    push('Timer startet', (s) => { s.question.phase = 'open'; s.question.votesIn = '9/22'; s.question.timerEnds = Date.now() + 30000; });
     push('Timer abgelaufen', (s) => { s.question.votesIn = '22/22'; s.question.timerEnds = 0; });
     push('Vorn loggt B ein', (s) => { s.question.phase = 'locked'; s.question.pick = variant.front ? 1 : 0; });
     push('Auflösung vorn', (s) => {
       s.question.phase = 'front'; s.question.frontOk = variant.front;
       if (variant.front) s.teams[1].score += 500;
+    });
+    push('Seite Abstimmung', (s) => {
+      const V = { 0: { pct: [80, 50], right: [4, 2], total: [5, 4] }, 1: { pct: [40, 75], right: [2, 3], total: [5, 4] }, tie: { pct: [60, 60], right: [3, 3], total: [5, 5] } }[variant.vote];
+      s.question.phase = 'voteIntro'; s.question.vote = { ...V, winner: null };
     });
     push('Auflösung Abstimmung', (s) => {
       const V = { 0: { pct: [80, 50], right: [4, 2], total: [5, 4] }, 1: { pct: [40, 75], right: [2, 3], total: [5, 4] }, tie: { pct: [60, 60], right: [3, 3], total: [5, 5] } }[variant.vote];
@@ -69,13 +75,17 @@
     push('Feld öffnet die Schätzfrage', (s) => {
       s.screen = 'question';
       s.question = { cat: 5, row: 1, points: 200, type: 'estimate', text: 'Wie viele Minuten sind es vom 1. Dezember bis Neujahr 0 Uhr?',
-        solution: 44640, phase: 'open', votesIn: '11/22', timerEnds: Date.now() + 45000 };
+        solution: 44640, phase: 'intro', remainingMs: 60000, votesIn: '0/22' };
     });
+    push('Timer startet', (s) => { s.question.phase = 'open'; s.question.votesIn = '11/22'; s.question.timerEnds = Date.now() + 45000; });
     push('Schätzung eintippen (Tastatur antippen)', (s) => { s.question.phase = 'input'; s.question.votesIn = '22/22'; s.question.timerEnds = 0; s.question.input = ''; });
     push('Schätzung eingeloggt', (s) => { s.question.phase = 'locked'; s.question.input = String(variant.estFront ? 42000 : 30000); });
     push('Auflösung vorn', (s) => {
       s.question.phase = 'front'; s.question.frontOk = variant.estFront;
       if (variant.estFront) s.teams[0].score += 200;
+    });
+    push('Seite Durchschnitt', (s) => {
+      s.question.phase = 'voteIntro'; s.question.avg = [0, 0]; s.question.count = [5, 4]; s.question.vote = { winner: null };
     });
     push('Auflösung Durchschnitt', (s) => {
       const A = { 0: [43100, 38800], 1: [36200, 45900], tie: [42000, 47280] }[variant.est];
@@ -88,7 +98,8 @@
       s.cells[5][1].played = { front: 0, frontOk: variant.estFront, vote: variant.est };
       s.active = 1;
     });
-    push('Endstand', (s) => { s.screen = 'end'; });
+    push('Endstand (noch verdeckt)', (s) => { s.screen = 'end'; s.endShown = false; });
+    push('Endstand aufdecken', (s) => { s.endShown = true; });
     return out;
   }
 

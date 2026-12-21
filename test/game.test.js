@@ -11,6 +11,12 @@ const set = {
   ],
 };
 
+// Feld öffnen und durch die Einblende-Schritte bis zum laufenden Timer klicken
+function go(g, cat, q, now = Date.now()) {
+  G.openQuestion(g, cat, q, now);
+  while (g.current.step === 'intro') G.advance(g, now);
+}
+
 function setup() {
   const g = G.createGame(set, 's.json');
   const p = (name, team) => G.joinPlayer(g, { name, team, code: g.code });
@@ -37,7 +43,7 @@ test('Gleicher Name: verbunden = Fehler, getrennt = Wiedererkennung', () => {
 test('Ablauf Auswahlfrage: vorn richtig + Abstimmung', () => {
   const { g, a1, a2, a3, b1, b2 } = setup();
   assert.deepEqual(G.nextFront(g), [a1.id]); // Vorschlag: alphabetisch, noch niemand vorn
-  G.openQuestion(g, 0, 0);
+  go(g, 0, 0);
   assert.deepEqual(g.current.front, [a1.id]);
   assert.throws(() => G.vote(g, a1.id, 1), /nicht möglich/);
   G.vote(g, a2.id, 1); G.vote(g, a3.id, 1); // Gelb 2/2 = 100 %
@@ -47,6 +53,8 @@ test('Ablauf Auswahlfrage: vorn richtig + Abstimmung', () => {
   assert.throws(() => G.vote(g, a2.id, 2), /nicht möglich/);
   assert.equal(G.advance(g), 'front');
   assert.deepEqual(G.scores(g), [100, 0]);
+  assert.equal(G.advance(g), 'voteIntro');
+  assert.deepEqual(G.scores(g), [100, 0]); // Seite steht, noch nicht aufgedeckt
   assert.equal(G.advance(g), 'vote');
   assert.deepEqual(G.scores(g), [200, 0]);
   const bv = G.beamerView(g);
@@ -59,12 +67,12 @@ test('Ablauf Auswahlfrage: vorn richtig + Abstimmung', () => {
 test('Schätzfrage: Durchschnitt näher dran gewinnt', () => {
   const { g, a2, a3, b2 } = setup();
   g.active = 1; // vorn: B1
-  G.openQuestion(g, 1, 0);
+  go(g, 1, 0);
   G.vote(g, a2.id, 900); G.vote(g, a3.id, 1300); // Gelb Ø 1100
   G.vote(g, b2.id, '1.050'); // Orange Ø 1050
   G.openInput(g);
   G.setFrontAnswer(g, 1080); // ±10 % → richtig
-  G.advance(g); G.advance(g);
+  G.advance(g); G.advance(g); G.advance(g);
   const r = g.rounds[0];
   assert.equal(r.frontOk, true);
   assert.equal(r.winner, 1);
@@ -73,7 +81,7 @@ test('Schätzfrage: Durchschnitt näher dran gewinnt', () => {
 
 test('Lösung erst nach dem Auflösen sichtbar', () => {
   const { g, a2 } = setup();
-  G.openQuestion(g, 0, 0);
+  go(g, 0, 0);
   assert.equal(G.beamerView(g).question.answer, undefined);
   assert.equal(G.tabletView(g, a2.id).question.answer, undefined);
   G.setFrontAnswer(g, 0);
@@ -85,7 +93,7 @@ test('Lösung erst nach dem Auflösen sichtbar', () => {
 
 test('Getrennte ohne Stimme zählen nicht, Nichtabstimmer zählen als falsch', () => {
   const { g, a2, a3, b1 } = setup();
-  G.openQuestion(g, 0, 0); // vorn: A1
+  go(g, 0, 0); // vorn: A1
   G.vote(g, a2.id, 1); a3.connected = false; // Gelb 1/1
   G.vote(g, b1.id, 1); // Orange 1/2 (B2 verbunden, ohne Stimme)
   const st = G.voteStats(g);
@@ -95,7 +103,7 @@ test('Getrennte ohne Stimme zählen nicht, Nichtabstimmer zählen als falsch', (
 test('Timer, +15 s und verspätete Stimmen', () => {
   const { g, a2 } = setup();
   const t0 = Date.now();
-  G.openQuestion(g, 0, 0, t0);
+  go(g, 0, 0, t0);
   assert.ok(G.votingOpen(g, t0 + 29000));
   assert.ok(!G.votingOpen(g, t0 + 31000));
   G.addTime(g, 15, t0 + 31000);
@@ -106,9 +114,9 @@ test('Timer, +15 s und verspätete Stimmen', () => {
 test('Klassisch: Spielleitung wählt den Sieger, Tablets warten', () => {
   const { g, a2 } = setup();
   g.mode = 'classic';
-  G.openQuestion(g, 0, 0);
+  go(g, 0, 0);
   assert.equal(G.tabletView(g, a2.id).screen, 'wait');
-  G.setFrontAnswer(g, 1); G.advance(g);
+  G.setFrontAnswer(g, 1); G.advance(g); G.advance(g);
   assert.throws(() => G.advance(g), /Team/);
   G.setClassicWinner(g, 'tie'); G.advance(g);
   assert.deepEqual(G.scores(g), [200, 100]);
@@ -116,7 +124,7 @@ test('Klassisch: Spielleitung wählt den Sieger, Tablets warten', () => {
 
 test('Bearbeiten, Punkte von Hand, Feld freigeben', () => {
   const { g } = setup();
-  G.openQuestion(g, 0, 0); G.setFrontAnswer(g, 1); G.advance(g); G.advance(g); G.advance(g);
+  go(g, 0, 0); G.setFrontAnswer(g, 1); G.advance(g); G.advance(g); G.advance(g); G.advance(g);
   assert.deepEqual(G.scores(g), [100, 0]); // vorn richtig, Abstimmung: niemand gestimmt → kein Sieger
   G.editRound(g, 0, { frontAnswer: 2, winner: 1 });
   assert.deepEqual(G.scores(g), [0, 100]);
@@ -129,11 +137,11 @@ test('Bearbeiten, Punkte von Hand, Feld freigeben', () => {
 
 test('Falsches Feld: zurück zum Brett, Feld bleibt offen', () => {
   const { g, a2 } = setup();
-  G.openQuestion(g, 0, 0); G.vote(g, a2.id, 1);
+  go(g, 0, 0); G.vote(g, a2.id, 1);
   G.cancel(g);
   assert.equal(g.phase, 'board');
   assert.equal(g.categories[0].questions[0].used, false);
-  G.openQuestion(g, 0, 0);
+  go(g, 0, 0);
   assert.deepEqual(g.current.votes, {});
 });
 
@@ -142,6 +150,34 @@ test('Vorn bestätigt: Tablet zeigt „vorn“, Vorschlag wechselt', () => {
   G.setFront(g, [a2.id]);
   assert.equal(G.tabletView(g, a2.id).screen, 'vorn');
   assert.equal(G.tabletView(g, a1.id).screen, 'wait');
-  G.openQuestion(g, 0, 0);
+  go(g, 0, 0);
   assert.deepEqual(g.current.front, [a2.id]);
+});
+
+test('Einblenden: Antworten nacheinander, Timer erst per Klick', () => {
+  const { g, a2 } = setup();
+  const t0 = Date.now();
+  G.openQuestion(g, 0, 0, t0);
+  assert.equal(g.current.step, 'intro');
+  assert.ok(!G.votingOpen(g, t0));
+  assert.throws(() => G.vote(g, a2.id, 1), /nicht möglich/);
+  assert.throws(() => G.setFrontAnswer(g, 1), /nicht möglich/);
+  assert.equal(G.beamerView(g).question.shown, 0);
+  for (let k = 1; k <= 4; k++) { G.advance(g, t0); assert.equal(G.beamerView(g).question.shown, k); }
+  assert.equal(G.tabletView(g, a2.id, null, t0).question.phase, 'intro');
+  assert.equal(G.advance(g, t0 + 5000), 'open');
+  assert.ok(G.votingOpen(g, t0 + 34000));
+  assert.ok(!G.votingOpen(g, t0 + 36000)); // 30 s ab Timerstart
+});
+
+test('Endstand: erst Seite, dann aufdecken', () => {
+  const { g, a2 } = setup();
+  go(g, 0, 0); G.setFrontAnswer(g, 1); G.advance(g); G.advance(g); G.advance(g); G.advance(g);
+  go(g, 1, 0); G.openInput(g); G.setFrontAnswer(g, 5); G.advance(g); G.advance(g); G.advance(g);
+  G.advance(g); // letzte Frage → Endstand
+  assert.equal(g.phase, 'end');
+  assert.equal(G.beamerView(g).endShown, false);
+  assert.equal(G.tabletView(g, a2.id).screen, 'wait');
+  g.endShown = true;
+  assert.equal(G.tabletView(g, a2.id).screen, 'end');
 });

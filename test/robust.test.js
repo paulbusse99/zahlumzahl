@@ -84,6 +84,8 @@ test('30 Tablets: Code, Abbruch, Neuverbinden, Rückgängig, Neustart', async ()
     act('start');
     act('pick', { cat: 0, q: 0 });
     await host.until(() => host.state.phase === 'question');
+    for (let k = 0; k < 5; k++) act('advance'); // 4 Antworten einblenden, Timer starten
+    await host.until(() => host.state.current.step === 'open');
     const cur = host.state.current;
     const qid = cur.id, correct = cur.answer;
     const voters = players.filter((p) => !cur.front.includes(p.playerId));
@@ -112,12 +114,13 @@ test('30 Tablets: Code, Abbruch, Neuverbinden, Rückgängig, Neustart', async ()
       act('stopTimer');
       act('frontAnswer', { answer: correct });
       act('advance'); // vorn auflösen
-      act('advance'); // Teamwertung
+      act('advance'); // Seite Teamwertung
+      act('advance'); // aufdecken
       await host.until(() => host.state.current && host.state.current.step === 'vote');
     };
     await resolve();
     assert.ok(host.state.teams.some((t) => t.score > 0));
-    for (let i = 0; i < 4; i++) act('undo');
+    for (let i = 0; i < 5; i++) act('undo');
     await host.until(() => host.state.current && host.state.current.step === 'open');
     assert.ok(host.state.teams.every((t) => t.score === 0));
     assert.strictEqual(host.state.players.length, N);

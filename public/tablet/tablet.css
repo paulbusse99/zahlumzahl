@@ -84,3 +84,5 @@ input.big:focus { border-color: var(--orange); }
 #demo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 10px; background: rgba(238,240,242,.95); color: var(--ink); font: 500 13px 'Rubik', sans-serif; }
 #demo.off { display: none; }
 #demo button { font: 700 13px 'Rubik', sans-serif; padding: 5px 9px; border: 2px solid var(--ink); border-radius: 7px; background: #fff; cursor: pointer; }
+
+.opt.hide { visibility: hidden; }

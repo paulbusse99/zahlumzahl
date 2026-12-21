@@ -178,3 +178,7 @@ body { font-family: 'Rubik', sans-serif; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; }
 }
+
+/* Tafel-Steuerung: antippbare Stellen zeigen sich (nur wenn freigeschaltet) */
+.ctl .cell:not(.played), .ctl .q-phase-open [data-opt], .ctl .q-phase-locked [data-opt] { cursor: pointer; }
+.ctl .cell:not(.played):active, .ctl [data-opt]:active { transform: scale(.97); }

@@ -16,6 +16,7 @@
         if (old && old.id === s.question.id && Math.abs((old.timerEnds || 0) - s.question.timerEnds) < 1500) s.question.timerEnds = old.timerEnds;
       }
       Beamer.control = msg.control;
+      document.body.classList.toggle('ctl', !!msg.control);
       document.getElementById('lock').hidden = msg.control;
       Beamer.show(s, { live: !first });
       first = false;
