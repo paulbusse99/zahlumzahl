@@ -84,12 +84,12 @@
       s.question.phase = 'front'; s.question.frontOk = variant.estFront;
       if (variant.estFront) s.teams[0].score += 200;
     });
-    push('Seite Durchschnitt', (s) => {
-      s.question.phase = 'voteIntro'; s.question.avg = [0, 0]; s.question.count = [5, 4]; s.question.vote = { winner: null };
+    push('Seite Mittlere Schätzung', (s) => {
+      s.question.phase = 'voteIntro'; s.question.median = [0, 0]; s.question.count = [5, 4]; s.question.vote = { winner: null };
     });
-    push('Auflösung Durchschnitt', (s) => {
+    push('Auflösung Mittlere Schätzung', (s) => {
       const A = { 0: [43100, 38800], 1: [36200, 45900], tie: [42000, 47280] }[variant.est];
-      s.question.phase = 'vote'; s.question.avg = A; s.question.count = [5, 4]; s.question.vote = { winner: variant.est };
+      s.question.phase = 'vote'; s.question.median = A; s.question.count = [5, 4]; s.question.vote = { winner: variant.est };
       if (variant.est === 0 || variant.est === 'tie') s.teams[0].score += 200;
       if (variant.est === 1 || variant.est === 'tie') s.teams[1].score += 200;
     });

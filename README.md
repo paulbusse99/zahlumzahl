@@ -22,7 +22,7 @@ Die PIN wird im Browser gespeichert. Läuft `/host` im selben Browser wie `/beam
 4. Antwort von vorn an der Tafel antippen (Schätzung: Feld antippen und eintippen). Danach in der Spielleitung „Weiter“: Auflösen vorn → Teamwertung → Zurück zum Brett (Zug wechselt).
    - Vorn richtig: Feldpunkte für das Team am Zug.
    - Abstimmung Auswahlfrage: Team mit dem höheren Anteil richtiger Stimmen bekommt die Feldpunkte zusätzlich, bei Gleichstand beide, bei 0 % niemand. Getrennte Tablets ohne Stimme zählen nicht, Nichtabstimmen zählt als falsch.
-   - Abstimmung Schätzfrage: Team, dessen Durchschnitt näher an der Lösung liegt. Wer nicht schätzt, zählt nicht.
+   - Abstimmung Schätzfrage: Team, dessen mittlere Schätzung (Median) näher an der Lösung liegt. Wer nicht schätzt, zählt nicht.
 5. Modus **Klassisch** (ohne Tablets, auch mitten im Spiel umstellbar): Abstimmung mit Karten, die Spielleitung tippt nur, welches Team gewonnen hat.
 6. **Bearbeiten**: Antwort vorn und Abstimmungs-Sieger jeder Runde ändern, Feld freigeben, Punkte von Hand. Alles rechnet sich neu und geht sofort an Beamer und Tablets. Falsches Feld gewählt: „Falsches Feld: zurück zum Brett“.
 7. **Ton** kommt nur vom Beamer (`public/beamer/sound.js`, im Browser erzeugt; nur der Swoosh der Streifen ist eine Aufnahme aus dem SFX Kit by Wyzowl, CC0). Browser geben Ton erst nach einer Berührung frei: steht unten rechts „Ton einschalten“, einmal auf die Beamer-Seite tippen. An/aus in der Spielleitung oben rechts.
