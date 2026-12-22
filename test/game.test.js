@@ -64,12 +64,12 @@ test('Ablauf Auswahlfrage: vorn richtig + Abstimmung', () => {
   assert.equal(a1.lastFront, 1);
 });
 
-test('Schätzfrage: Durchschnitt näher dran gewinnt', () => {
+test('Schätzfrage: mittlere Schätzung näher dran gewinnt', () => {
   const { g, a2, a3, b2 } = setup();
   g.active = 1; // vorn: B1
   go(g, 1, 0);
-  G.vote(g, a2.id, 900); G.vote(g, a3.id, 1300); // Gelb Ø 1100
-  G.vote(g, b2.id, '1.050'); // Orange Ø 1050
+  G.vote(g, a2.id, 900); G.vote(g, a3.id, 1300); // Gelb: Mitte 1100
+  G.vote(g, b2.id, '1.050'); // Orange: Mitte 1050
   G.openInput(g);
   G.setFrontAnswer(g, 1080); // ±10 % → richtig
   G.advance(g); G.advance(g); G.advance(g);
@@ -77,6 +77,19 @@ test('Schätzfrage: Durchschnitt näher dran gewinnt', () => {
   assert.equal(r.frontOk, true);
   assert.equal(r.winner, 1);
   assert.deepEqual(G.scores(g), [0, 400]);
+});
+
+test('Schätzfrage: eine Quatschzahl verdirbt das Team nicht (Median)', () => {
+  const { g, a2, a3, b2 } = setup();
+  const a4 = G.joinPlayer(g, { name: 'A4', team: 0, code: g.code });
+  g.active = 1; // vorn: B1
+  go(g, 1, 0);
+  G.vote(g, a2.id, 990); G.vote(g, a3.id, 999999999999); G.vote(g, a4.id, 1010);
+  G.vote(g, b2.id, 1500);
+  G.setFrontAnswer(g, 5000);
+  G.advance(g); G.advance(g); G.advance(g);
+  assert.deepEqual(G.beamerView(g).question.median, [1010, 1500]);
+  assert.equal(g.rounds[0].winner, 0);
 });
 
 test('Lösung erst nach dem Auflösen sichtbar', () => {

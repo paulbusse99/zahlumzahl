@@ -17,7 +17,7 @@
  *   question: {
  *     cat, row, points, type: 'choice' | 'estimate', text, image,
  *     options, answer,                                  // choice
- *     solution, input, avg: [a, b], count: [a, b],       // estimate
+ *     solution, input, median: [a, b], count: [a, b],       // estimate
  *     phase: 'open' | 'input' | 'locked' | 'front' | 'vote',
  *     pick, frontOk, votesIn: '17/22', timerEnds,
  *     vote: { pct: [a, b], right: [a, b], total: [a, b], winner: 0 | 1 | 'tie' }
@@ -110,10 +110,13 @@
       `<span class="led timer" data-timer></span></div>`;
   }
 
+  /** Lange Antworten: kleinere Schrift für Antworten und Frage. */
+  const longOpts = (q) => (q.options || []).some((o) => String(o).length > 22);
+
   function qPanel(q, small) {
     if (q.image) return `<div class="panel q-panel img"><img src="${esc(q.image)}" alt=""><p>${fmt(q.text)}</p></div>`;
     const len = String(q.text || '').length;
-    const lc = len > 110 ? ' xlong' : len > 60 ? ' long' : '';
+    const lc = len > 240 ? ' xxlong' : len > 110 ? ' xlong' : len > 60 || longOpts(q) ? ' long' : '';
     return `<div class="panel q-panel${small ? ' small' : ''}${lc}"><p>${fmt(q.text)}</p></div>`;
   }
 
@@ -143,7 +146,7 @@
       const q = s.question;
       if (q.type === 'estimate') return screens.estimate(s);
       if (q.phase === 'vote' || q.phase === 'voteIntro') return head(s, catChip(s)) + voteSplit(s);
-      return head(s, catChip(s)) + qPanel(q) + `<div class="opts">${q.options.map((_, i) => optionHtml(q, i)).join('')}</div>` + foot(q);
+      return head(s, catChip(s)) + qPanel(q) + `<div class="opts${longOpts(q) ? ' long' : ''}">${q.options.map((_, i) => optionHtml(q, i)).join('')}</div>` + foot(q);
     },
 
     estimate(s) {
@@ -183,9 +186,9 @@
     const est = q.type === 'estimate';
     const pend = q.phase === 'voteIntro'; // Seite steht, aufgedeckt wird mit dem nächsten Klick
     const hid = pend ? ' hidden' : '';
-    let recap = `<span class="label">${catChip(s)}</span><p>${fmt(q.text)}</p>`;
+    let recap = `<span class="label">${catChip(s)}</span><p${String(q.text).length > 240 ? ' class="long xl"' : String(q.text).length > 160 ? ' class="long"' : ''}>${fmt(q.text)}</p>`;
     if (est) recap += `<div class="ans" style="justify-content:space-between"><span class="label">Lösung</span><span style="font-size:${fitPx(num(q.solution), 36, 190)}px">${num(q.solution)}</span></div>`;
-    else recap += `<div class="ans"><span class="letter l${q.answer}">${'ABCD'[q.answer]}</span><span>${fmt(q.options[q.answer])}</span><span class="stamp">Richtig</span></div>`;
+    else recap += `<div class="ans${String(q.options[q.answer]).length > 9 ? ' long' : ''}"><span class="letter l${q.answer}">${'ABCD'[q.answer]}</span><span class="t">${fmt(q.options[q.answer])}</span><span class="stamp">Richtig</span></div>`;
     const award = (i) => (v.winner === i || v.winner === 'tie') ? `<span class="award" data-award="${i}" style="background:${TCOL[i]}">+${q.points}</span>` : '';
     let right;
     if (v.classic) {
@@ -193,12 +196,12 @@
         `<span class="tag ${TCLS[i]}">${esc(s.teams[i].name)}</span><span class="sub">${pend ? '?' : v.winner === i ? 'gewinnt' : v.winner === 'tie' ? 'gleichauf' : ''}</span></div>`;
       right = `<div class="panel vote"><span class="label">Abstimmung mit Karten</span><div class="avgs">${card(0)}${card(1)}</div></div>`;
     } else if (est) {
-      const avg = q.avg || [0, 0];
+      const avg = q.median || [0, 0];
       const px = Math.min(...avg.map((a) => fitPx(a == null ? '–' : num(a), 54, 250)));
       const card = (i) => `<div class="avg${v.winner === i || v.winner === 'tie' ? ' win-' + 'go'[i] : ''}" data-avg="${i}">${award(i)}` +
         `<span class="tag ${TCLS[i]}">${esc(s.teams[i].name)}</span><span class="n" style="font-size:${px}px" data-avgn="${i}">${pend ? '?' : avg[i] == null ? '–' : num(avg[i])}</span>` +
         `<span class="sub">${(q.count || [0, 0])[i]} Schätzungen</span></div>`;
-      right = `<div class="panel vote"><span class="label">Abstimmung · Durchschnitt</span><div class="avgs">${card(0)}${card(1)}</div></div>`;
+      right = `<div class="panel vote"><span class="label">Abstimmung · Mittlere Schätzung</span><div class="avgs">${card(0)}${card(1)}</div></div>`;
     } else {
       const col = (i) => `<div class="col"><div class="track"><div class="grid" style="bottom:25%"></div><div class="grid" style="bottom:50%"></div><div class="grid" style="bottom:75%"></div>` +
         `<div class="bar" data-bar="${i}" style="background:${TCOL[i]};height:${pend ? 0 : barPx(v.pct[i])}px"></div>${award(i)}</div>` +
@@ -441,7 +444,7 @@
 
     animAvg(prev, s, el, g) {
       const q = s.question;
-      const avg = q.avg || [0, 0];
+      const avg = q.median || [0, 0];
       const cards = el.querySelectorAll('[data-avg]');
       snd('abstimmung', { from: 0.1, hit: 2.4, win: q.vote.winner != null });
       const wins = [...cards].map((c) => [...c.classList].find((x) => x.startsWith('win-')));
