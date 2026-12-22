@@ -3,6 +3,16 @@
   "tolerance": 0.1,
   "categories": [
     {
+      "name": "Weihnachtswissen",
+      "questions": [
+        {"points": 100, "type": "choice", "question": "An welchem Tag kommt der Nikolaus?", "options": ["24. Dezember", "1. Dezember", "6. Dezember", "11. November"], "answer": 2, "time": 20},
+        {"points": 200, "type": "choice", "question": "„Feliz Navidad“ heißt „Frohe Weihnachten“. In welcher Sprache?", "options": ["Italienisch", "Spanisch", "Englisch", "Französisch"], "answer": 1, "time": 20},
+        {"points": 300, "type": "choice", "question": "Welche Jahreszeit ist in Australien an Weihnachten?", "options": ["Winter", "Herbst", "Frühling", "Sommer"], "answer": 3, "time": 20},
+        {"points": 400, "type": "choice", "question": "Was brachten die Heiligen Drei Könige mit?", "options": ["Gold, Weihrauch und Myrrhe", "Brot, Wein und Honig", "Gold, Silber und Bronze", "Äpfel, Nüsse und Mandeln"], "answer": 0, "time": 20},
+        {"points": 500, "type": "choice", "question": "Wofür wurden die ersten Herrnhuter Sterne gebaut?", "options": ["als Wegweiser für Schiffe", "als Geschenk für den König", "für den Mathematikunterricht", "als Schmuck für den Dresdner Striezelmarkt"], "answer": 2, "time": 30}
+      ]
+    },
+    {
       "name": "Rätsel",
       "questions": [
         {"points": 100, "type": "choice", "question": "Auf dem Tisch brennen 8 Kerzen. Ein Windstoß bläst 3 davon aus. Die anderen brennen ganz herunter. Wie viele Kerzen bleiben am Ende des Abends übrig?", "options": ["3", "0", "8", "5"], "answer": 0, "time": 45},
