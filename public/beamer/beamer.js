@@ -188,7 +188,7 @@
     const hid = pend ? ' hidden' : '';
     let recap = `<span class="label">${catChip(s)}</span><p${String(q.text).length > 240 ? ' class="long xl"' : String(q.text).length > 160 ? ' class="long"' : ''}>${fmt(q.text)}</p>`;
     if (est) recap += `<div class="ans" style="justify-content:space-between"><span class="label">Lösung</span><span style="font-size:${fitPx(num(q.solution), 36, 190)}px">${num(q.solution)}</span></div>`;
-    else recap += `<div class="ans${String(q.options[q.answer]).length > 9 ? ' long' : ''}"><span class="letter l${q.answer}">${'ABCD'[q.answer]}</span><span class="t">${fmt(q.options[q.answer])}</span><span class="stamp">Richtig</span></div>`;
+    else recap += `<div class="ans${String(q.options[q.answer]).length > 5 ? ' long' : ''}"><span class="letter l${q.answer}">${'ABCD'[q.answer]}</span><span class="t">${fmt(q.options[q.answer])}</span><span class="stamp">Richtig</span></div>`;
     const award = (i) => (v.winner === i || v.winner === 'tie') ? `<span class="award" data-award="${i}" style="background:${TCOL[i]}">+${q.points}</span>` : '';
     let right;
     if (v.classic) {
