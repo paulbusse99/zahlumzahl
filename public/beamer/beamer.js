@@ -35,6 +35,11 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fmt = (s) => esc(s).replace(/(\d+(?:,\d+)?)\/(\d+(?:,\d+)?)/g, '<span class="frac"><span>$1</span><span>$2</span></span>');
   const num = (n) => Math.round(n).toLocaleString('de-DE');
+  /** Schriftgröße, mit der eine Zahl in die Breite passt (Rubik 800: Ziffer .68 em, Punkt .32 em). */
+  const fitPx = (txt, base, width) => {
+    const em = [...String(txt)].reduce((w, c) => w + (/\d/.test(c) ? .68 : .32), 0);
+    return Math.min(base, Math.floor(width / (em || 1)));
+  };
   const pts = (n) => String(Math.round(n));   // LED-Punkte ohne Tausenderpunkt
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -156,9 +161,9 @@
       return h + qPanel(q, true) +
         `<div class="est${front ? ' open' : ''}">` +
         `<div class="panel field${q.phase === 'locked' ? ' locked' : ''}">` +
-        `<div class="row"><span class="num${v.length > 9 ? ' long' : ''}" data-input>${shown}</span>${stamp}</div>` +
+        `<div class="row"><span class="num" style="font-size:${fitPx(shown, 72, front ? 560 : 356)}px" data-input>${shown}</span>${stamp}</div>` +
         (q.phase === 'locked' ? '<span class="ok">Eingeloggt</span>' : '') +
-        (front ? `<div class="row" data-solrow><span class="lbl">Lösung</span><span class="sol" data-sol>${num(q.solution)}</span></div>` : '') +
+        (front ? `<div class="row" data-solrow><span class="lbl">Lösung</span><span class="sol" style="font-size:${fitPx(num(q.solution), 72, 560)}px" data-sol>${num(q.solution)}</span></div>` : '') +
         `</div><div class="panel keys">${keys}</div></div>`;
     },
 
@@ -179,7 +184,7 @@
     const pend = q.phase === 'voteIntro'; // Seite steht, aufgedeckt wird mit dem nächsten Klick
     const hid = pend ? ' hidden' : '';
     let recap = `<span class="label">${catChip(s)}</span><p>${fmt(q.text)}</p>`;
-    if (est) recap += `<div class="ans" style="justify-content:space-between"><span class="label">Lösung</span>${num(q.solution)}</div>`;
+    if (est) recap += `<div class="ans" style="justify-content:space-between"><span class="label">Lösung</span><span style="font-size:${fitPx(num(q.solution), 36, 190)}px">${num(q.solution)}</span></div>`;
     else recap += `<div class="ans"><span class="letter l${q.answer}">${'ABCD'[q.answer]}</span><span>${fmt(q.options[q.answer])}</span><span class="stamp">Richtig</span></div>`;
     const award = (i) => (v.winner === i || v.winner === 'tie') ? `<span class="award" data-award="${i}" style="background:${TCOL[i]}">+${q.points}</span>` : '';
     let right;
@@ -189,8 +194,9 @@
       right = `<div class="panel vote"><span class="label">Abstimmung mit Karten</span><div class="avgs">${card(0)}${card(1)}</div></div>`;
     } else if (est) {
       const avg = q.avg || [0, 0];
+      const px = Math.min(...avg.map((a) => fitPx(a == null ? '–' : num(a), 54, 250)));
       const card = (i) => `<div class="avg${v.winner === i || v.winner === 'tie' ? ' win-' + 'go'[i] : ''}" data-avg="${i}">${award(i)}` +
-        `<span class="tag ${TCLS[i]}">${esc(s.teams[i].name)}</span><span class="n" data-avgn="${i}">${pend ? '?' : avg[i] == null ? '–' : num(avg[i])}</span>` +
+        `<span class="tag ${TCLS[i]}">${esc(s.teams[i].name)}</span><span class="n" style="font-size:${px}px" data-avgn="${i}">${pend ? '?' : avg[i] == null ? '–' : num(avg[i])}</span>` +
         `<span class="sub">${(q.count || [0, 0])[i]} Schätzungen</span></div>`;
       right = `<div class="panel vote"><span class="label">Abstimmung · Durchschnitt</span><div class="avgs">${card(0)}${card(1)}</div></div>`;
     } else {
@@ -481,7 +487,7 @@
       else if (this.input.length < 12) this.input = (this.input + k).replace(/^0+(?=\d)/, '');
       const n = this.screenEl.querySelector('[data-input]');
       n.textContent = this.input ? num(Number(this.input)) : '';
-      n.classList.toggle('long', this.input.length > 9);
+      n.style.fontSize = fitPx(n.textContent, 72, 356) + 'px';
     },
 
     /** Ton für die letzten fünf Sekunden und das Ende, nur wenn die Zeit vor unseren Augen heruntergelaufen ist. */

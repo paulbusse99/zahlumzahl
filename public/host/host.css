@@ -69,7 +69,7 @@ select { font: inherit; font-weight: 700; border: 2px solid var(--ink); border-r
 .bar .tr { flex: 1; height: 18px; border-radius: 9px; background: var(--bg); overflow: hidden; }
 .bar .tr i { display: block; height: 100%; }
 .who { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 2px 0 8px; }
-.who div { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 8px; border-radius: 7px; background: var(--bg); font-size: 14px; font-weight: 700; }
+.who div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 8px; border-radius: 7px; background: var(--bg); font-size: 14px; font-weight: 700; }
 .lt { width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
 .lt.ok { background: var(--ok); } .lt.bad { background: var(--bad); }
 .timer { font-family: 'Share Tech Mono', monospace; font-size: 64px; background: #120D0D; color: #FF3B2F; border-radius: 10px; padding: 2px 18px; }
